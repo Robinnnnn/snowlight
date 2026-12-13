@@ -1,0 +1,210 @@
+import { crystals } from './ice'
+import { icon } from './icons'
+import { WHOLE } from './motion'
+import type { Controls, Tool } from './controls'
+
+const byId = <T extends HTMLElement=HTMLElement>(id:string) => document.getElementById(id)! as T
+const input = (id:string) => byId<HTMLInputElement>(id)
+const button = (id:string) => byId<HTMLButtonElement>(id)
+const all = (selector:string) => document.querySelectorAll<HTMLElement>(selector)
+
+export function setupUI(
+  canvas:HTMLCanvasElement, view:Controls, index:number,
+  change:(index:number)=>Promise<boolean>, capture:(name:string)=>void,
+){
+  const zoom=input('lens'), settings=byId('settings'), hud=byId('hud')
+  const play=button('play'), guide=byId<HTMLDialogElement>('guide')
+  const help=button('help'), screen=button('screen'), tune=button('tune')
+  const color=input('color'), power=input('power'), pass=byId<HTMLSelectElement>('pass')
+  const hint=byId('hint')
+  const stops:[string,number][]=[['far',0],['whole',WHOLE],['near',.97]]
+  let last=-1, timeout=0, first=true, busy=false, oldPaused=false,oldHold=false,still=false
+  const say = (text:string,duration=3200) => {
+    window.clearTimeout(timeout)
+    hint.textContent=text
+    hint.style.opacity='1'
+    timeout=window.setTimeout(()=>{hint.style.opacity='0'},duration)
+  }
+  all('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon!)))
+  const tag=(el:HTMLElement,title:string)=>{el.title=title;el.setAttribute('aria-label',title)}
+  const syncPlay=()=>{
+    still=view.still
+    play.innerHTML=icon(still?'play':'pause')
+    tag(play,still?'Resume motion':'Pause motion')
+  }
+  const syncSpecimen=()=>{
+    byId('name').textContent=crystals[index].name
+    byId('meta').textContent=`0${index+1} / 0${crystals.length}    ·    ${crystals[index].mm} mm`
+  }
+  const choose=async (direction:number)=>{
+    if(busy) return
+    busy=true
+    const i=(index+direction+crystals.length)%crystals.length
+    const prev=button('prev'),next=button('next')
+    prev.disabled=next.disabled=true
+    try {
+      if(await change(i)){
+        index=i
+        syncSpecimen()
+        view.fly(WHOLE,undefined,1.05)
+      }
+    } catch(e) {
+      console.error(e)
+      say('Could not load that crystal. Try again.')
+    } finally {
+      prev.disabled=next.disabled=busy=false
+    }
+  }
+  const panel=(open:boolean)=>{
+    if(open && view.lens>.39) view.hold=true
+    settings.hidden=!open
+    tune.setAttribute('aria-expanded',String(open))
+    if(!open && settings.contains(document.activeElement)) tune.focus()
+  }
+  const updateTool=()=>{
+    const name=view.tool
+    for(const el of all('[data-tool]')) {
+      el.setAttribute('aria-pressed',String(el.dataset.tool===name))
+    }
+    canvas.dataset.cursor=name==='light'?'light':view.lens<.48?'follow':name
+  }
+  const toggleMotion=()=>{
+    const wasStill=view.still
+    if(!wasStill) view.stopTravel()
+    view.paused=!wasStill
+    view.hold=false
+    syncPlay()
+  }
+  const updateSettings=()=>{
+    power.value=String(Math.round(100*view.strength))
+    byId('powerVal').textContent=power.value+'%'
+    pass.value=String(view.diagnostic)
+  }
+  const reset=()=>{
+    view.reset()
+    updateSettings()
+    color.value='18'
+    updateTool()
+  }
+  const onZoom=()=>{
+    if(last===view.lens) return
+    last=view.lens
+    hint.classList.toggle('macro',last>.56)
+    const pan=document.querySelector<HTMLButtonElement>('[data-tool="pan"]')!
+    pan.hidden=last<=WHOLE+.015
+    if(pan.hidden && view.tool==='pan') view.tool='rotate'
+    zoom.value=String(Math.round(view.lens*1000))
+    for(const [id,l] of stops) {
+      if(Math.abs(l-last)<.085) button(id).setAttribute('aria-current','true')
+      else button(id).removeAttribute('aria-current')
+    }
+    updateTool()
+    if(first && last>.6) {
+      first=false
+      say(matchMedia('(pointer:coarse)').matches ? 'Drag to rotate  ·  Pinch to zoom' : 'Drag to rotate  ·  Scroll to zoom')
+    }
+  }
+  zoom.oninput=()=>view.setLens(+zoom.value/1000)
+  for(const [id,z] of stops) button(id).onclick=()=>{ if(z>WHOLE) view.hold=true; view.fly(z) }
+  button('next').onclick=()=>choose(1)
+  button('prev').onclick=()=>choose(-1)
+  button('capture').onclick=()=>{
+    capture(crystals[index].id)
+    button('capture').innerHTML=icon('done')
+    window.setTimeout(()=>{button('capture').innerHTML=icon('camera')},1300)
+  }
+  play.onclick=toggleMotion
+  help.onclick=()=>{
+    panel(false)
+    oldPaused=view.paused
+    oldHold=view.hold
+    view.paused=true
+    guide.showModal()
+  }
+  guide.onclose=()=>{view.paused=oldPaused;view.hold=oldHold}
+  guide.onclick=e=>{
+    const box=guide.getBoundingClientRect()
+    if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom) guide.close()
+  }
+  screen.hidden=!document.fullscreenEnabled
+  screen.onclick=async ()=>{
+    try{
+      if(document.fullscreenElement) await document.exitFullscreen()
+      else await document.documentElement.requestFullscreen()
+    }catch{say('Full screen is unavailable in this window.')}
+  }
+  document.onfullscreenchange=()=>{
+    const active=!!document.fullscreenElement
+    screen.innerHTML=icon(active?'shrink':'expand')
+    tag(screen,active?'Exit full screen':'Full screen')
+  }
+  for(const el of all('[data-tool]')){
+    const tool=el.dataset.tool! as Tool
+    el.title=({rotate:'Rotate crystal',light:'Move light',pan:'Pan across crystal'})[tool]
+    el.onclick=()=>{
+      view.tool=tool
+      if(view.lens>.39) view.hold=true
+      if(tool==='light') say('Drag to move the light',1800)
+      if(tool==='rotate' && view.lens<.44) view.fly(WHOLE)
+      updateTool()
+    }
+  }
+  tune.onclick=()=>panel(!!settings.hidden)
+  for(const el of all('[data-close]')) {
+    el.onclick=()=>guide.open ? guide.close() : panel(false)
+  }
+  button('reset').onclick=reset
+  power.oninput=()=>{
+    view.strength=+power.value/100
+    updateSettings()
+  }
+  color.oninput=()=>{
+    const t=+color.value/100
+    view.tint=t<.5 ? [1,.30+1.4*t,.08+1.84*t*t*2] : [1-(t-.5)*1.52,1-(t-.5)*.75,1]
+  }
+  pass.onchange=()=>{view.diagnostic=+pass.value}
+  canvas.addEventListener('pointerdown',()=>{hint.style.opacity='0'})
+  window.addEventListener('keydown',e=>{
+    if(guide.open || e.ctrlKey || e.metaKey || e.altKey) return
+    if(e.key==='Escape'){
+      if(!settings.hidden) panel(false)
+      else if(hud.classList.contains('clean')) hud.classList.remove('clean')
+      else if(view.lens>WHOLE+.01) view.fly(WHOLE)
+      else view.fly(0)
+      return
+    }
+    if(e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return
+    const k=e.key.toLowerCase()
+    if(k==='h') hud.classList.toggle('clean')
+    else if(k===' ' && !(e.target instanceof HTMLButtonElement)) {e.preventDefault();toggleMotion()}
+    else if(k==='r') reset()
+    else if(k==='l'){view.tool=view.tool==='light'?'rotate':'light';updateTool()}
+    else if(k==='+' || k==='=') view.setLens(view.goal+.062)
+    else if(k==='-') view.setLens(view.goal-.062)
+    else if(k==='0') view.fly(0)
+    else if(k==='1') view.fly(WHOLE)
+    else if(k==='2') view.fly(.97)
+    else if(k==='[' || k===']') choose(k===']'?1:-1)
+    else if(k.startsWith('arrow')){
+      e.preventDefault()
+      view.hold=true
+      const d=k==='arrowup'||k==='arrowleft'?-.075:.075
+      const vert=k==='arrowup'||k==='arrowdown'
+      if(view.tool==='light'||e.shiftKey) {
+        if(vert) view.elevation-=d
+        else view.angle+=d
+      } else view.angles[vert?0:1]+=d
+    }
+  })
+  syncSpecimen()
+  syncPlay()
+  updateSettings()
+  onZoom()
+  hud.hidden=false
+  byId('loading').hidden=true
+  if(view.lens<.1) say('Choose a falling flake',5800)
+  return {update(){
+    if(still!==view.still) syncPlay()
+    onZoom()
+  }}
+}

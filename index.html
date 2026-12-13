@@ -2,13 +2,85 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Snowlight</title>
-  <link rel="icon" href="data:,">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <style>body{margin:0;background:#04101e;color:white}canvas{touch-action:none;display:block;width:100vw;height:100dvh}</style>
+  <title>Snowlight · A study of ice</title>
+  <link rel="icon" href="/mark.svg">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#071521">
+  <meta name="description" content="Follow a falling snowflake into the light. Turn the ice, move the sun, and explore the ridges of a single crystal.">
+  <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
-  <canvas></canvas>
+  <canvas aria-label="Interactive snowfall. Choose a flake or use the zoom controls to examine it." tabindex="0"></canvas>
+  <div id="loading" role="status"><img src="/mark.svg" alt=""><span>Snowlight</span></div>
+  <div id="hud" hidden>
+    <header>
+      <h1><img src="/mark.svg" alt="">Snowlight</h1>
+      <div class="row">
+        <button id="play" aria-label="Pause motion" aria-keyshortcuts="Space"></button>
+        <button id="capture" title="Save photograph" aria-label="Save photograph" data-icon="camera"></button>
+        <button id="help" title="How to explore" aria-label="How to explore" data-icon="info"></button>
+        <button id="screen" title="Full screen" aria-label="Full screen" data-icon="expand"></button>
+      </div>
+    </header>
+    <div id="hint"></div>
+    <footer>
+      <section id="specimen" aria-label="Choose a crystal">
+        <div>
+          <div id="meta"></div>
+          <h2 id="name" aria-live="polite"></h2>
+        </div>
+        <div class="row">
+          <button id="prev" title="Previous crystal" aria-label="Previous crystal" data-icon="left"></button>
+          <button id="next" title="Next crystal" aria-label="Next crystal" data-icon="right"></button>
+        </div>
+      </section>
+      <section id="zoom" aria-label="Magnification">
+        <div class="ruler">
+          <span></span>
+          <input type="range" min="0" max="1000" step="1" value="0" id="lens" aria-label="Zoom">
+        </div>
+        <div class="stops">
+          <button id="far">Snowfall</button>
+          <button id="whole">Crystal</button>
+          <button id="near">Detail</button>
+        </div>
+      </section>
+      <section id="tools" class="row" aria-label="Drag mode">
+        <button data-tool="rotate" data-icon="orbit">Rotate</button>
+        <button data-tool="pan" data-icon="pan" hidden>Pan</button>
+        <button data-tool="light" data-icon="sun">Light</button>
+        <button id="tune" data-icon="tune" aria-label="Optical settings" aria-controls="settings" aria-expanded="false" title="Optical settings"></button>
+      </section>
+    </footer>
+    <section id="settings" class="sheet" aria-label="Optical settings" hidden>
+      <div class="heading"><h2>Optics</h2><button aria-label="Close optical settings" data-close data-icon="close"></button></div>
+      <label for="power">Light intensity <output id="powerVal"></output></label>
+      <input id="power" type="range" min="0" max="250" value="100">
+      <label for="color">Light color</label>
+      <input id="color" type="range" min="0" max="100" value="18" aria-label="Light color, warm to cool">
+      <label for="pass">View</label>
+      <select id="pass">
+        <option value="0">Full light</option>
+        <option value="1">Reflection</option>
+        <option value="2">Transmission</option>
+        <option value="3">Surface normals</option>
+      </select>
+      <button id="reset" data-icon="reset">Reset view &amp; light</button>
+    </section>
+    <dialog id="guide" class="sheet" aria-labelledby="guideTitle">
+      <div class="heading"><h2 id="guideTitle">Exploring Snowlight</h2><button aria-label="Close guide" data-close data-icon="close"></button></div>
+      <p>Choose a falling flake, then tap a branch to see it up close. Tap again to see the whole crystal.</p>
+      <dl>
+        <dt>Zoom</dt><dd>Scroll or pinch</dd>
+        <dt>Rotate</dt><dd>Drag or use the arrow keys</dd>
+        <dt>Move light</dt><dd>Choose Light, or hold Shift and drag</dd>
+        <dt>Pan in detail</dt><dd>Choose Pan, or drag with two fingers</dd>
+        <dt>Freeze motion</dt><dd>Space</dd>
+        <dt>Hide controls</dt><dd>H</dd>
+      </dl>
+      <p class="note">The crystal is rendered in real time. Its front and back surfaces bend light differently. Open Optics to isolate the reflected and transmitted light.</p>
+    </dialog>
+  </div>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

@@ -19,6 +19,13 @@ export class Controls {
   tint:Vec3=[1,.55,.24]
   diagnostic=0
   paused=false
+  hold=false
+  spin=0
+  get still(){return this.paused || (this.lens>=.39 && this.hold)}
+  stopTravel(){
+    this.trip=undefined
+    this.goal=this.lens
+  }
   tool:Tool='rotate'
   private trip?: {from:number,to:number,elapsed:number,duration:number}
   private pointers=new Map<number,Vec2>()
@@ -26,7 +33,10 @@ export class Controls {
   private dragged=false
   private canvas:HTMLCanvasElement
   private reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
-  private get unit(){ return Math.min(innerWidth,innerHeight) }
+  get unit(){
+    const inset=clamp((innerHeight<510 ? 70 : 132)/innerHeight-.082,.015,.18)
+    return Math.min(innerWidth,innerHeight*(1-inset))
+  }
   get moving(){return this.pointers.size>0 || !!this.trip || this.lens!==this.goal}
 
   constructor(canvas:HTMLCanvasElement){
@@ -70,6 +80,7 @@ export class Controls {
   }
 
   reset() {
+    this.spin=0
     this.angles=[...neutral]
     this.pan=this.dest=[0,0]
     this.angle=2.49
@@ -85,12 +96,15 @@ export class Controls {
     e.preventDefault()
     const amount=-e.deltaY*(e.deltaMode===1?.027:e.ctrlKey?.006:.00083)
     if(!amount) return
-    if(this.trip) this.goal=this.lens
+    if(this.trip) this.stopTravel()
+    if(this.lens>.54) this.hold=true
     this.setLens(this.goal+clamp(amount,-.18,.18),this.point(e))
   }
 
   private down=(e:PointerEvent)=>{
     this.canvas.setPointerCapture(e.pointerId)
+    if(this.lens>.48) this.hold=true
+    if(this.trip) this.stopTravel()
     this.start=this.point(e)
     this.pointers.set(e.pointerId,this.start)
     this.dragged=this.pointers.size>1
@@ -132,11 +146,11 @@ export class Controls {
     this.pointers.delete(e.pointerId)
     if(this.dragged || e.button!==0) return
     const p=this.point(e)
-    if(this.lens<.58) this.fly(WHOLE,p,3.1)
-    else if(this.tool==='light'){
+    if(this.tool==='light'){
       this.angle=Math.atan2(p[1],p[0])
       this.elevation=clamp((distance(p,[0,0])-.35)*4.,-1.3,1.3)
-    } else if(this.lens<.81) this.fly(.94,p,1.25)
+    } else if(this.lens<.58) this.fly(WHOLE,p,3.1)
+    else if(this.lens<.81) this.fly(.94,p,1.25)
     else this.fly(WHOLE,undefined,1.25)
   }
 
@@ -150,6 +164,8 @@ export class Controls {
       this.lens=this.reduce ? this.goal : damp(this.lens,this.goal,13,dt)
     }
     for(const i of [0,1]) this.pan[i]=damp(this.pan[i],this.dest[i],15,dt)
-    return this.fall.follow(this.lens,this.paused||this.reduce ? 0 : dt)
+    if(this.lens<.38) this.hold=false
+    if(!this.still && !this.moving && this.lens>=.6) this.spin+=dt
+    return this.fall.follow(this.lens,this.paused ? 0 : dt)
   }
 }

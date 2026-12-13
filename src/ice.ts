@@ -43,7 +43,7 @@ export function makeIce(gl: GL, panorama: WebGLTexture, initial: WebGLTexture, d
   let previous = ''
   let active = 0
   let count = 0
-  let request = 0
+  let request = 0, solidVersion = 0
   return {
     async change(index: number) {
       const id = ++request
@@ -54,9 +54,11 @@ export function makeIce(gl: GL, panorama: WebGLTexture, initial: WebGLTexture, d
       }
       gl.deleteTexture(solid)
       solid = replacement
+      solidVersion++
       previous = ''
       return true
     },
+    get version() { return solidVersion },
     get samples() { return count },
     render(view: View) {
       const key = JSON.stringify(view)
