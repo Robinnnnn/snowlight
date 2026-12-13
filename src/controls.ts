@@ -1,0 +1,155 @@
+import { clamp, damp, magnification, smooth, WHOLE, Fall } from './motion'
+import type {Vec2,Vec3} from './ice'
+
+export type Tool = 'rotate'|'light'|'pan'
+const neutral:Vec3=[.24,-.21,.32]
+const distance=(a:Vec2,b:Vec2)=>Math.hypot(a[0]-b[0],a[1]-b[1])
+const mid=(a:Vec2,b:Vec2):Vec2=>[(a[0]+b[0])/2,(a[1]+b[1])/2]
+
+export class Controls {
+  fall = new Fall()
+  lens = 0
+  goal = 0
+  pan:Vec2=[0,0]
+  private dest:Vec2=[0,0]
+  angles:Vec3=[...neutral]
+  angle=2.49
+  elevation=-.75
+  strength=1
+  tint:Vec3=[1,.55,.24]
+  diagnostic=0
+  paused=false
+  tool:Tool='rotate'
+  private trip?: {from:number,to:number,elapsed:number,duration:number}
+  private pointers=new Map<number,Vec2>()
+  private start:Vec2=[0,0]
+  private dragged=false
+  private canvas:HTMLCanvasElement
+  private reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
+  private get unit(){ return Math.min(innerWidth,innerHeight) }
+  get moving(){return this.pointers.size>0 || !!this.trip || this.lens!==this.goal}
+
+  constructor(canvas:HTMLCanvasElement){
+    this.canvas=canvas
+    canvas.addEventListener('wheel',this.wheel,{passive:false})
+    canvas.addEventListener('pointerdown', this.down)
+    canvas.addEventListener('pointermove', this.move)
+    canvas.addEventListener('pointerup', this.up)
+    canvas.addEventListener('lostpointercapture',e=>this.pointers.delete(e.pointerId))
+    canvas.addEventListener('contextmenu',e=>e.preventDefault())
+    this.fall.pick([0,.2])
+  }
+
+  private point(e: MouseEvent):Vec2 {
+    return [(e.clientX-innerWidth*.5)/innerHeight,(innerHeight*.5-e.clientY)/innerHeight]
+  }
+
+  setLens(z:number, anchor?:Vec2) {
+    this.trip=undefined
+    z=clamp(z)
+    if(this.lens<=.01 && this.goal<=.01 && z>0) this.fall.pick(anchor??[0,.08])
+    if(z>WHOLE && anchor) {
+      const delta=innerHeight/this.unit*(1/magnification(z)-1/magnification(Math.max(WHOLE,this.goal)))
+      this.dest=[this.dest[0]+anchor[0]*delta,this.dest[1]+anchor[1]*delta]
+    }
+    this.goal=z
+    this.limitPan()
+  }
+
+  private limitPan(){
+    const limit=.47*smooth(WHOLE,1,this.goal)
+    const length=Math.hypot(...this.dest)
+    if(length>limit) this.dest=[this.dest[0]*limit/length,this.dest[1]*limit/length]
+  }
+
+  fly(z:number,anchor?:Vec2,duration=1.95){
+    this.setLens(z,anchor)
+    if(!this.reduce) {
+      this.trip={from:this.lens,to:this.goal,elapsed:0,duration:duration*Math.min(1,.32+Math.abs(this.lens-z))}
+    }
+  }
+
+  reset() {
+    this.angles=[...neutral]
+    this.pan=this.dest=[0,0]
+    this.angle=2.49
+    this.elevation=-.75
+    this.strength=1
+    this.tint=[1,.55,.24]
+    this.diagnostic=0
+    this.tool='rotate'
+    this.fly(WHOLE)
+  }
+
+  private wheel=(e:WheelEvent)=>{
+    e.preventDefault()
+    const amount=-e.deltaY*(e.deltaMode===1?.027:e.ctrlKey?.006:.00083)
+    if(!amount) return
+    if(this.trip) this.goal=this.lens
+    this.setLens(this.goal+clamp(amount,-.18,.18),this.point(e))
+  }
+
+  private down=(e:PointerEvent)=>{
+    this.canvas.setPointerCapture(e.pointerId)
+    this.start=this.point(e)
+    this.pointers.set(e.pointerId,this.start)
+    this.dragged=this.pointers.size>1
+  }
+
+  private move=(e:PointerEvent)=>{
+    const old=this.pointers.get(e.pointerId)
+    if(!old) return
+    const p=this.point(e)
+    this.pointers.set(e.pointerId,p)
+    if(!this.dragged && distance(p,this.start)*innerHeight<4) return
+    this.dragged=true
+    if(this.pointers.size===2) {
+      const other=[...this.pointers.entries()].find(([id])=>id!==e.pointerId)![1]
+      const delta=Math.log2(Math.max(.001,distance(p,other))/Math.max(.001,distance(old,other)))/9.7
+      this.setLens(this.goal+delta,mid(p,other))
+      this.translate((p[0]-old[0])*.5,(p[1]-old[1])*.5)
+      return
+    }
+    const dx=p[0]-old[0],dy=p[1]-old[1]
+    if(this.tool==='light'||e.shiftKey||e.buttons===2){
+      this.angle+=dx*5.3
+      this.elevation=clamp(this.elevation+dy*4.1,-1.35,1.35)
+    } else if(this.tool==='pan'||e.altKey||e.buttons===4){
+      this.translate(dx,dy)
+    } else {
+      this.angles[0]-=dy*4.2
+      this.angles[1]+=dx*4.2
+    }
+  }
+
+  private translate(dx:number,dy:number) {
+    const d=innerHeight/this.unit/magnification(this.goal)
+    this.dest=[this.dest[0]+dx*d,this.dest[1]+dy*d]
+    this.limitPan()
+  }
+
+  private up=(e:PointerEvent)=>{
+    this.pointers.delete(e.pointerId)
+    if(this.dragged || e.button!==0) return
+    const p=this.point(e)
+    if(this.lens<.58) this.fly(WHOLE,p,3.1)
+    else if(this.tool==='light'){
+      this.angle=Math.atan2(p[1],p[0])
+      this.elevation=clamp((distance(p,[0,0])-.35)*4.,-1.3,1.3)
+    } else if(this.lens<.81) this.fly(.94,p,1.25)
+    else this.fly(WHOLE,undefined,1.25)
+  }
+
+  step(dt:number) {
+    if(this.trip) {
+      const trip=this.trip
+      trip.elapsed+=dt
+      this.lens=trip.from+(trip.to-trip.from)*smooth(0,trip.duration,trip.elapsed)
+      if(trip.elapsed>=trip.duration) this.trip=undefined
+    } else {
+      this.lens=this.reduce ? this.goal : damp(this.lens,this.goal,13,dt)
+    }
+    for(const i of [0,1]) this.pan[i]=damp(this.pan[i],this.dest[i],15,dt)
+    return this.fall.follow(this.lens,this.paused||this.reduce ? 0 : dt)
+  }
+}

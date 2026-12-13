@@ -1,64 +1,55 @@
-import { loadTexture, program, type GL } from './gl'
-import { crystals, makeIce, type Vec3 } from './ice'
-import composeSource from './glsl/compose.glsl?raw'
+import { loadTexture, type GL } from './gl'
+import { crystals, makeIce, type Vec3, type Vec2 } from './ice'
+import { makeScene } from './scene'
+import { magnification, smooth, clamp } from './motion'
+import { Controls } from './controls'
 
 async function start(gl: GL) {
-  const compose = program(gl, composeSource)
+  const canvas = gl.canvas as HTMLCanvasElement
   const params = new URLSearchParams(location.search)
   const index = Math.max(0,crystals.findIndex(v=>v.id===params.get('id')))
   const [solid, sky] = await Promise.all([
     loadTexture(gl, '/ice/' + crystals[index].id + '.webp'),
     loadTexture(gl, '/path.webp', true),
   ])
-  const dim = +(params.get('res') ?? 1024)
-  const ice = makeIce(gl,sky,solid,dim)
-  const canvas = gl.canvas as HTMLCanvasElement
+  const draw = makeScene(gl,sky)
+  const ice = makeIce(gl,sky,solid,1024)
+  const view = new Controls(canvas)
+  view.lens=view.goal=clamp(+(params.get('z')??0))
+  view.paused=params.has('paused')
+  view.diagnostic=+(params.get('mode')??0)
   const resize = () => {
-    canvas.width = innerWidth * devicePixelRatio
-    canvas.height = innerHeight * devicePixelRatio
+    const dpr=Math.min(devicePixelRatio,2,Math.sqrt(3500000/(innerWidth*innerHeight)))
+    canvas.width = Math.round(innerWidth*dpr)
+    canvas.height = Math.round(innerHeight*dpr)
   }
   resize()
   window.onresize = resize
-  let scale = +(params.get('s') ?? .9)
-  const angles:Vec3 = [+(params.get('x') ?? .25),+(params.get('y') ?? -.2),+(params.get('z') ?? .32)]
-  let light = +(params.get('l') ?? 2.49)
-  let elev = +(params.get('e') ?? -.75)
-  canvas.onpointerdown = e=>canvas.setPointerCapture(e.pointerId)
-  canvas.onpointermove = e=>{
-    if(!canvas.hasPointerCapture(e.pointerId)) return
-    if(e.shiftKey){
-      light+=e.movementX*.007
-      elev+=e.movementY*.007
-    } else {
-      angles[0]+=e.movementY*.007
-      angles[1]+=e.movementX*.007
+  let prev = performance.now()
+  const render = (now:number) => {
+    const dt=clamp((now-prev)*.001,0,.06)
+    prev=now
+    const {turn,aim,drift,reveal,diameter}=view.step(dt)
+    const z=view.lens
+    const focus=smooth(0,.66,z)
+    const {width,height}=canvas
+    const size=magnification(z)*Math.min(width,height)+(diameter*height-magnification(0)*Math.min(width,height))*(1-smooth(0,.27,z))
+    const side=Math.min(size,Math.max(width,height))
+    const center:Vec2=[drift[0]*height*(1+.62*focus),drift[1]*height*(1+.62*focus)]
+    const offset:Vec2=[0,0]
+    for(const i of [0,1]) {
+      if(size>side) offset[i]=-view.pan[i]*4096
+      else center[i]+=view.pan[i]*size
     }
-  }
-  canvas.onwheel=e=>{
-    e.preventDefault()
-    scale=Math.max(.01,Math.min(6,scale*Math.exp(-e.deltaY*.002)))
-  }
-  const render = () => {
-    const size = Math.min(canvas.width,canvas.height)*scale
-    const side = Math.min(size,Math.max(canvas.width,canvas.height))
-    const texture = ice.render({
-      angles, light:[Math.cos(light)*Math.cos(elev),Math.sin(light)*Math.cos(elev),Math.sin(elev)],
-      tint:[1,.55,.24], strength:1, diagnostic:+(params.get('mode')??0),
-      field:4096*side/size, offset:[+(params.get('px')??0),+(params.get('py')??0)]
-    })
-    gl.viewport(0,0,canvas.width,canvas.height)
-    compose.use()
-    compose.samplers(texture)
-    gl.uniform1i(compose.u.ice,0)
-    gl.uniform2f(compose.u.resolution,canvas.width,canvas.height)
-    gl.uniform1f(compose.u.side,side)
-    gl.uniform2f(compose.u.center,0,0)
-    gl.drawArrays(gl.TRIANGLES,0,3)
-    document.body.dataset.sample = String(ice.samples)
+    const {angle:a,elevation:e,tint,strength,diagnostic}=view
+    const sun:Vec3=[Math.cos(a)*Math.cos(e),Math.sin(a)*Math.cos(e),Math.sin(e)]
+    const angles=view.angles.map((v,i)=>v+turn[i]) as Vec3
+    const texture=ice.render({angles,light:sun,tint,strength,diagnostic,field:4096*side/size,offset})
+    draw(view.fall.time,focus,aim,sun,tint,strength,texture,side,center,reveal,view.fall.dots)
+    document.body.dataset.sample=String(ice.samples)
     requestAnimationFrame(render)
   }
-  render()
+  requestAnimationFrame(render)
 }
-
 const gl=document.querySelector('canvas')!.getContext('webgl2',{alpha:false, antialias:false, depth:false})!
 start(gl).catch(error => {console.error(error);document.body.innerText=String(error)})
