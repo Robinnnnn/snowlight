@@ -132,3 +132,24 @@ dd{color:#ccd6e3}
 @media(min-width:741px){
   #hint.macro{bottom:auto;top:calc(var(--top) + 13px)}
 }
+#history{position:absolute;bottom:calc(var(--floor) + 72px);right:var(--edge);width:min(295px,90vw);max-height:calc(100dvh - 122px);overflow:auto}
+#history .row{margin:10px -3px -8px -9px;gap:7px}
+#percent{min-width:44px;text-align:right;font-variant-numeric:tabular-nums;font-size:12px}
+#grow[aria-expanded=true]{background:#ffffff23;opacity:1}
+#guide p+p{margin-top:9px}
+@media(max-width:1110px){
+  #tools button,#tools button[data-tool]{font-size:0;gap:0;padding:0 9px;min-width:38px}
+}
+@media(max-width:740px){
+  #history{top:calc(var(--top) + 56px);bottom:auto;padding:17px}
+  #history p{display:none}
+  #tools button,#tools button[data-tool]{min-width:31px;padding:0 6px}
+  #tools button[aria-pressed=true]::after{left:6px;right:6px}
+}
+@media(max-width:365px){
+  #specimen h2{font-size:20px}
+  #specimen{gap:0}
+  #tools svg{width:17px}
+  #tools button,#tools button[data-tool]{min-width:27px;padding:0 4px}
+  #specimen button{min-width:23px}
+}

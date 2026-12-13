@@ -17,6 +17,8 @@ export function setupUI(
   const help=button('help'), screen=button('screen'), tune=button('tune')
   const color=input('color'), power=input('power'), pass=byId<HTMLSelectElement>('pass')
   const hint=byId('hint')
+  const history=byId('history'),grow=button('grow'),replay=button('replay'),age=input('age')
+  let replaying=false
   const stops:[string,number][]=[['far',0],['whole',WHOLE],['near',.97]]
   let last=-1, timeout=0, first=true, busy=false, oldPaused=false,oldHold=false,still=false
   const say = (text:string,duration=3200) => {
@@ -28,17 +30,19 @@ export function setupUI(
   all('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon!)))
   const tag=(el:HTMLElement,title:string)=>{el.title=title;el.setAttribute('aria-label',title)}
   const syncPlay=()=>{
-    still=view.still
+    still=history.hidden?view.still:!view.growing
     play.innerHTML=icon(still?'play':'pause')
     tag(play,still?'Resume motion':'Pause motion')
   }
   const syncSpecimen=()=>{
+    grow.hidden=!crystals[index].age
     byId('name').textContent=crystals[index].name
     byId('meta').textContent=`0${index+1} / 0${crystals.length}    ·    ${crystals[index].mm} mm`
   }
   const choose=async (direction:number)=>{
     if(busy) return
     busy=true
+    closeGrowth()
     const i=(index+direction+crystals.length)%crystals.length
     const prev=button('prev'),next=button('next')
     prev.disabled=next.disabled=true
@@ -55,7 +59,43 @@ export function setupUI(
       prev.disabled=next.disabled=busy=false
     }
   }
+  const closeGrowth=()=>{
+    history.hidden=true
+    grow.setAttribute('aria-expanded','false')
+    view.finishGrowth()
+  }
+  const updateTime=()=>{
+    if(history.hidden) return
+    if(replaying!==view.growing||!replay.innerHTML){
+      replay.innerHTML=icon(view.growing?'pause':'play')
+      tag(replay,view.growing?'Pause growth':'Play growth')
+      replaying=view.growing
+    }
+    const percent=Math.round(view.growth*100)+'%'
+    if(byId('percent').textContent!==percent) byId('percent').textContent=percent
+    age.value=String(Math.round(view.growth*1000))
+  }
+  replay.onclick=()=>{
+    if(view.growth>=1) view.growth=0
+    view.growing=!view.growing
+  }
+  age.oninput=()=>{
+    view.growing=false
+    view.growth=+age.value/1000
+  }
+  grow.onclick=()=>{
+    if(!history.hidden) return closeGrowth()
+    panel(false)
+    grow.setAttribute('aria-expanded','true')
+    if(view.lens<.58 || view.lens>.8) view.fly(WHOLE,undefined,1.1)
+    history.hidden=false
+    view.hold=true
+    view.growth=.03
+    view.growing=!matchMedia('(prefers-reduced-motion: reduce)').matches
+    updateTime()
+  }
   const panel=(open:boolean)=>{
+    if(open) closeGrowth()
     if(open && view.lens>.39) view.hold=true
     settings.hidden=!open
     tune.setAttribute('aria-expanded',String(open))
@@ -69,6 +109,7 @@ export function setupUI(
     canvas.dataset.cursor=name==='light'?'light':view.lens<.48?'follow':name
   }
   const toggleMotion=()=>{
+    if(!history.hidden){replay.click();return}
     const wasStill=view.still
     if(!wasStill) view.stopTravel()
     view.paused=!wasStill
@@ -81,6 +122,7 @@ export function setupUI(
     pass.value=String(view.diagnostic)
   }
   const reset=()=>{
+    closeGrowth()
     view.reset()
     updateSettings()
     color.value='18'
@@ -88,6 +130,7 @@ export function setupUI(
   }
   const onZoom=()=>{
     if(last===view.lens) return
+    if(!history.hidden && view.goal<.4) closeGrowth()
     last=view.lens
     hint.classList.toggle('macro',last>.56)
     const pan=document.querySelector<HTMLButtonElement>('[data-tool="pan"]')!
@@ -151,7 +194,7 @@ export function setupUI(
   }
   tune.onclick=()=>panel(!!settings.hidden)
   for(const el of all('[data-close]')) {
-    el.onclick=()=>guide.open ? guide.close() : panel(false)
+    el.onclick=()=>guide.open ? guide.close() : !history.hidden ? closeGrowth() : panel(false)
   }
   button('reset').onclick=reset
   power.oninput=()=>{
@@ -167,7 +210,8 @@ export function setupUI(
   window.addEventListener('keydown',e=>{
     if(guide.open || e.ctrlKey || e.metaKey || e.altKey) return
     if(e.key==='Escape'){
-      if(!settings.hidden) panel(false)
+      if(!history.hidden) closeGrowth()
+      else if(!settings.hidden) panel(false)
       else if(hud.classList.contains('clean')) hud.classList.remove('clean')
       else if(view.lens>WHOLE+.01) view.fly(WHOLE)
       else view.fly(0)
@@ -204,7 +248,11 @@ export function setupUI(
   byId('loading').hidden=true
   if(view.lens<.1) say('Choose a falling flake',5800)
   return {update(){
-    if(still!==view.still) syncPlay()
+    if(still!==(history.hidden?view.still:!view.growing)) syncPlay()
     onZoom()
+    if(!history.hidden){
+      view.hold=true
+      updateTime()
+    }
   }}
 }

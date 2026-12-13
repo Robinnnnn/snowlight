@@ -49,9 +49,19 @@
         <button data-tool="rotate" data-icon="orbit">Rotate</button>
         <button data-tool="pan" data-icon="pan" hidden>Pan</button>
         <button data-tool="light" data-icon="sun">Light</button>
+        <button id="grow" data-icon="grow" aria-label="Replay crystal growth" title="Replay crystal growth" aria-controls="history" aria-expanded="false">Growth</button>
         <button id="tune" data-icon="tune" aria-label="Optical settings" aria-controls="settings" aria-expanded="false" title="Optical settings"></button>
       </section>
     </footer>
+    <section id="history" class="sheet" hidden aria-label="Crystal growth">
+      <div class="heading"><h2>Crystal growth</h2><button aria-label="Close growth" data-close data-icon="close"></button></div>
+      <p class="note">Vapor diffuses across a hexagonal grid. The exposed tips collect more vapor and branch as they grow.</p>
+      <div class="row">
+        <button id="replay" aria-label="Replay growth"></button>
+        <input id="age" aria-label="Growth progress" type="range" min="0" max="1000" value="1000">
+        <output id="percent" for="age"></output>
+      </div>
+    </section>
     <section id="settings" class="sheet" aria-label="Optical settings" hidden>
       <div class="heading"><h2>Optics</h2><button aria-label="Close optical settings" data-close data-icon="close"></button></div>
       <label for="power">Light intensity <output id="powerVal"></output></label>
@@ -78,6 +88,7 @@
         <dt>Freeze motion</dt><dd>Space</dd>
         <dt>Hide controls</dt><dd>H</dd>
       </dl>
+      <p class="note">Growth replays two simulated specimens, the stellar and open dendrites. The other shapes are constructed branch by branch.</p>
       <p class="note">The crystal is rendered in real time. Its front and back surfaces bend light differently. Open Optics to isolate the reflected and transmitted light.</p>
     </dialog>
   </div>

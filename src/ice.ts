@@ -2,7 +2,9 @@ import { loadTexture, program, target, type GL } from './gl'
 import iceSource from './glsl/ice.glsl?raw'
 
 export const crystals = [
-  {id: 'stellar', name:'Stellar dendrite', mm:3.8},
+  {id:'dendrite', name:'Stellar dendrite', mm:3.8, age:'age6'},
+  {id:'lace', name:'Open dendrite', mm:3.2, age:'age2'},
+  {id:'stellar', name:'Branching star', mm:3.6},
   {id: 'fern', name:'Fernlike dendrite', mm:5.2},
   {id: 'sector', name:'Stellar plate', mm:2.6},
 ]
@@ -34,12 +36,28 @@ export interface View {
   diagnostic: number
   offset: Vec2
   field: number
+  growth: number
 }
 
-export function makeIce(gl: GL, panorama: WebGLTexture, initial: WebGLTexture, dim: number) {
+export async function loadIce(gl:GL, index:number){
+  const {id,age}=crystals[index]
+  const solid=await loadTexture(gl,'/ice/'+id+'.webp')
+  try {
+    return {solid,age:age ? await loadTexture(gl,'/ice/'+age+'.png') : null}
+  } catch(error) {
+    gl.deleteTexture(solid)
+    throw error
+  }
+}
+
+export function makeIce(gl: GL, panorama: WebGLTexture, initial: Awaited<ReturnType<typeof loadIce>>, dim: number) {
   const ice = program(gl, iceSource)
   const buffers = [target(gl, dim, dim), target(gl, dim, dim)]
-  let solid = initial
+  let current = initial
+  const release=(pair:typeof initial)=>{
+    gl.deleteTexture(pair.solid)
+    gl.deleteTexture(pair.age)
+  }
   let previous: View | undefined
   let sequence=0
   let active = 0
@@ -48,13 +66,13 @@ export function makeIce(gl: GL, panorama: WebGLTexture, initial: WebGLTexture, d
   return {
     async change(index: number) {
       const id = ++request
-      const replacement = await loadTexture(gl, '/ice/' + crystals[index].id + '.webp')
+      const replacement = await loadIce(gl,index)
       if (id !== request) {
-        gl.deleteTexture(replacement)
+        release(replacement)
         return false
       }
-      gl.deleteTexture(solid)
-      solid = replacement
+      release(current)
+      current = replacement
       solidVersion++
       previous = undefined
       return true
@@ -68,7 +86,7 @@ export function makeIce(gl: GL, panorama: WebGLTexture, initial: WebGLTexture, d
       // Reproject only slow rotation. A new light, zoom or pan invalidates
       // the old samples so moving a highlight leaves no luminous trail.
       const reproject=old && changed && motion>0 && motion<.014 &&
-        old.field===view.field && old.diagnostic===view.diagnostic &&
+        old.growth===view.growth && old.field===view.field && old.diagnostic===view.diagnostic &&
         old.strength===view.strength && old.tint===view.tint &&
         old.offset.every((v,i)=>v===view.offset[i]) && old.light.every((v,i)=>v===view.light[i])
       if(changed) count=0
@@ -78,10 +96,12 @@ export function makeIce(gl: GL, panorama: WebGLTexture, initial: WebGLTexture, d
         dst.bind()
         ice.use()
         const u = ice.u
-        ice.samplers(solid, buffers[active].tex, panorama)
+        ice.samplers(current.solid, buffers[active].tex, panorama, current.age??current.solid)
         gl.uniform1i(u.solid,0)
         gl.uniform1i(u.history,1)
         gl.uniform1i(u.panorama,2)
+        gl.uniform1i(u.age,3)
+        gl.uniform1f(u.growth,current.age ? view.growth : 1)
         gl.uniform3fv(u.light,view.light)
         gl.uniform3fv(u.tint,view.tint)
         gl.uniform1f(u.power,view.strength)

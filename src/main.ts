@@ -1,5 +1,5 @@
 import { loadTexture, type GL } from './gl'
-import { crystals, orientation, makeIce, type Vec3, type Vec2 } from './ice'
+import { crystals, orientation, makeIce, loadIce, type Vec3, type Vec2 } from './ice'
 import { makeScene } from './scene'
 import { magnification, smooth, clamp } from './motion'
 import { Controls } from './controls'
@@ -10,7 +10,7 @@ async function start(gl: GL) {
   const params = new URLSearchParams(location.search)
   const index = Math.max(0,crystals.findIndex(v=>v.id===params.get('id')))
   const [solid, sky] = await Promise.all([
-    loadTexture(gl, '/ice/' + crystals[index].id + '.webp'),
+    loadIce(gl,index),
     loadTexture(gl, '/path.webp', true),
   ])
   const draw = makeScene(gl,sky)
@@ -18,6 +18,7 @@ async function start(gl: GL) {
   const view = new Controls(canvas)
   view.lens=view.goal=clamp(+(params.get('z')??0))
   view.paused=params.has('paused')||matchMedia('(prefers-reduced-motion: reduce)').matches
+  view.growth=clamp(+(params.get('growth')??1))
   view.diagnostic=+(params.get('mode')??0)
   const resize = () => {
     const dpr=Math.min(devicePixelRatio,2,Math.sqrt(3500000/(innerWidth*innerHeight)))
@@ -66,7 +67,7 @@ async function start(gl: GL) {
     angles[1]+=.22*Math.sin(spin*.41)*focus
     angles[2]+=.15*Math.sin(spin*.25)*focus
     ui.update()
-    const pass={angles,light:sun,tint,strength,diagnostic,field:4096*side/size,offset}
+    const pass={angles,light:sun,tint,strength,diagnostic,field:4096*side/size,offset,growth:view.growth}
     const frame=JSON.stringify([pass,width,height,side,center,view.fall.time,ice.version])
     if(!captureName && frame===previousFrame && (ice.samples>=24 || reveal===0)) return
     previousFrame=frame

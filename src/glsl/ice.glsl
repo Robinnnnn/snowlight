@@ -3,7 +3,8 @@ precision highp float;
 precision highp sampler2D;
 in vec2 uv;
 out vec4 color;
-uniform sampler2D solid, history, panorama;
+uniform sampler2D solid, history, panorama, age;
+uniform float growth;
 uniform mat3 basis,lastBasis; // crystal -> view
 uniform vec3 light;
 uniform vec2 offset, jitter;
@@ -17,7 +18,18 @@ const float size = 4096.;
 vec4 readIce(vec2 p){
     vec4 data=textureLod(solid,p/size+.5,0.);
     float d=(data.b*255.-128.)/7.;
-    return vec4(data.r*51., data.g*25.5, d*abs(d), (1.-data.a)*7.96875);
+    vec4 shape=vec4(data.r*51., data.g*25.5, d*abs(d), (1.-data.a)*7.96875);
+    if(growth<1.){
+        // Reveal the ice in the order cells froze in the simulation. Only
+        // the moving bevel and thickness of the young ice are stylized.
+        float frozen=textureLod(age,p/size+.5,0.).r;
+        float front=(growth*1.035-frozen)*410.;
+        float thickness=max(0.,front)+smoothstep(.96,1.,growth)*42.;
+        shape.z=max(shape.z,min(-front,3.));
+        shape.xy=min(shape.xy,vec2(2.,1.5)+thickness*vec2(1.,.84));
+        shape.w*=smoothstep(2.,16.,thickness);
+    }
+    return shape;
 }
 
 // Positive distances mean air, including the small lenses within the ice.

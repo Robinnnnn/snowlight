@@ -20,6 +20,8 @@ export class Controls {
   diagnostic=0
   paused=false
   hold=false
+  growth=1
+  growing=false
   spin=0
   get still(){return this.paused || (this.lens>=.39 && this.hold)}
   stopTravel(){
@@ -79,7 +81,12 @@ export class Controls {
     }
   }
 
+  finishGrowth(){
+    this.growing=false
+    this.growth=1
+  }
   reset() {
+    this.finishGrowth()
     this.spin=0
     this.angles=[...neutral]
     this.pan=this.dest=[0,0]
@@ -164,6 +171,10 @@ export class Controls {
       this.lens=this.reduce ? this.goal : damp(this.lens,this.goal,13,dt)
     }
     for(const i of [0,1]) this.pan[i]=damp(this.pan[i],this.dest[i],15,dt)
+    if(this.growing){
+      this.growth=Math.min(1,this.growth+dt/9.5)
+      if(this.growth>=1) this.growing=false
+    }
     if(this.lens<.38) this.hold=false
     if(!this.still && !this.moving && this.lens>=.6) this.spin+=dt
     return this.fall.follow(this.lens,this.paused ? 0 : dt)
