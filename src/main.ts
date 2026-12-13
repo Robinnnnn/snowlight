@@ -1,5 +1,5 @@
 import { loadTexture, type GL } from './gl'
-import { crystals, makeIce, type Vec3, type Vec2 } from './ice'
+import { crystals, orientation, makeIce, type Vec3, type Vec2 } from './ice'
 import { makeScene } from './scene'
 import { magnification, smooth, clamp } from './motion'
 import { Controls } from './controls'
@@ -71,7 +71,7 @@ async function start(gl: GL) {
     if(!captureName && frame===previousFrame && (ice.samples>=24 || reveal===0)) return
     previousFrame=frame
     const texture=reveal>0 ? ice.render(pass) : sky
-    draw(view.fall.time,focus,aim,sun,tint,strength,texture,side,center,reveal,view.fall.dots)
+    draw(view.fall.time,focus,aim,sun,tint,strength,texture,side,center,reveal,view.fall.dots,orientation(angles).slice(6))
     if(captureName) {
       const filename='snowlight-'+captureName+'.png'
       captureName=''

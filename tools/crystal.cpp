@@ -30,6 +30,23 @@ float hex(Point p) { return max(fabsf(p.x)*H + fabsf(p.y)*.5f, fabsf(p.y)); }
 mt19937 rng;
 float rnd(float a, float b) { return a + (b-a)*(rng() / 4294967296.f); }
 
+// Small annealed transitions in place of perfectly sharp junctions.
+float join(float a, float b, float k) {
+    float blend = max(0.f,k-fabsf(a-b));
+    return max(a,b) + .25f*blend*blend/k;
+}
+float grain(int x,int y) {
+    uint32_t h=uint32_t(x)*0x689232edU+uint32_t(y)*0x1b56c4e9U;
+    h=(h^(h>>13))*0x85ebca6bU;
+    return ((h^(h>>16))&0xffffu)/32768.f-1;
+}
+float noise(float x,float y){
+    int i=int(floorf(x)),j=int(floorf(y));
+    float u=ramp(0,1,x-i),v=ramp(0,1,y-j);
+    return (1-v)*((1-u)*grain(i,j)+u*grain(i+1,j))
+             + v*((1-u)*grain(i,j+1)+u*grain(i+1,j+1));
+}
+
 struct Cell {
     float front = 0, back = 0, edge = -400, voidHeight = 0;
     void deposit(float distance, float f, float b) {
@@ -37,8 +54,8 @@ struct Cell {
         if (distance < -2) return;
         // Chamfered prism faces. Thin outer ledges catch light independently.
         float lip = max(0.f, distance);
-        front = max(front, min(f, 2.8f + lip*1.14f) + .9f*rib(lip-5, 2));
-        back  = max(back, min(b, 2.5f + lip*.63f));
+        front = join(front, -join(-f, -2.8f-lip*1.14f,3) + .9f*rib(lip-5, 2),1.65f);
+        back = join(back, -join(-b,-2.5f-lip*.63f,2),1.05f);
     }
 };
 vector<Cell> mapIce(N*N);
@@ -64,13 +81,31 @@ void plate(Point base, float angle, float radius, float depth, bool nucleus = fa
     visit(base, angle, -radius-5, radius+5, r+5, [&](Cell &c, float x, float y) {
         float h = hex({x,y}), t = h/r;
         float spoke = min(fabsf(y), fabsf(fabsf(x)*H-fabsf(y)*.5f));
+        float sector = atan2f(y,x);
+        float phi = cosf(6*sector);
+        float radial = sqrtf(x*x + y*y)/r;
+        float star = t + .044f*phi*ramp(.14f,.53f,t);
         float boss = rib(spoke, r*.06f) * ramp(.46f,.7f,t);
         float f = 1 + .25f*boss + .12f*rib(t-.78f,.055f) + .24f*ramp(1,.85f,t);
         float b = 1 + .15f*rib(t-.55f,.08f);
         if (nucleus) {
-            f += .65f*ramp(.39f,.3f,t) + .31f*rib(t-.51f,.065f)
-                + .24f*rib(t-.68f,.028f) + .27f*rib(t-.19f,.06f);
-            b += .7f*rib(t-.45f,.11f) + .6f*rib(t-.9f,.09f);
+            float veins = (spoke+5)/(h+12);
+            float wall = .50f+.085f*phi;
+            float spokeMask = ramp(.13f,.27f,t)*ramp(.85f,.62f,t);
+            float terrace = sinf(79*t+1.25f*phi);
+            f += .54f*ramp(.31f,.21f,t) + .24f*rib(star-.42f,.032f)
+               + .24f*rib(t-.70f,.027f) + .32f*rib(t-.19f,.034f)
+               + .18f*rib(star-.59f,.066f) + .08f*rib(star-.89f,.016f)
+               + .042f*terrace*ramp(.28f,.66f,t) + .03f*phi;
+            f += spokeMask*(.21f*rib(veins-.12f,.055f)-.16f*rib(veins-.23f,.024f));
+            b += .5f*rib(radial-wall,.072f) + .3f*rib(t-.87f,.08f)
+               + .18f*rib(star-.28f,.028f) + .12f*rib(t-.74f,.021f);
+            // A ring of six small, sealed wedges around the initial seed.
+            float gap = min(.11f-fabsf(star-.47f), (veins-.33f)*.66f);
+            if (gap>0) c.voidHeight=max(c.voidHeight,4.f*ramp(0,.06f,gap));
+        } else {
+            f += .045f*sinf(40*t)+.12f*rib(1.1f*t-.48f,.038f);
+            b += .24f*rib(star-.38f,.062f);
         }
         c.deposit(r-h, depth*f, depth*.53f*b);
     });
@@ -92,12 +127,13 @@ void branch(Point base, float a, float len, float width, float taper, int order)
     visit(base, a, -width-6, len+6, width*max(1.f,taper)+7, [&](Cell &c, float x, float y) {
         float t = sat(x/len), q = fabsf(y);
         float w = width * (1 + (taper-1)*t) + .55f*sinf(x*.042f+phase);
-        float margin = min(w-q, min(x+width*.7f, (len-x)*cap-q*.5f));
+        float round = max(1.5f, w*(.145f+.08f*sinf(phase)));
+        float margin = -join(q-w, max(-x-width*.7f, (x-len)*cap+q*.5f), round);
         if (margin < -3) return;
         float s = q/w;
-        float top = depth * (1-.22f*t + slope*y/w);
+        float top = depth * (1-.22f*t + slope*y/w + .055f*sinf(t*10+phase)*s);
         // Central keel, two channels, outer rails and a smaller chevron.
-        float keel = min(w*.36f,22.f), ch = q-keel*1.14f;
+        float keel = min(w*.36f,22.f)*(.97f+.067f*sinf(x*.039f+phase)), ch = q-keel*1.14f;
         float chevron = x + q*.57735f;
         float etch = sinf(chevron*.055f + phase);
         float strength = ramp(.99f,.73f,t);
@@ -107,6 +143,12 @@ void branch(Point base, float a, float len, float width, float taper, int order)
              + .85f*etch*ramp(.35f,.85f,s) + .3f*sinf(chevron*.22f+phase);
         float back = depth*(.56f-.15f*t) + 2.35f*rib(s-.5f,.21f)
                    + 1.12f*rib(len*.77f-chevron,7) + .34f*etch;
+        if(order!=2) {
+            float line = fabsf(chevron-len*.81f);
+            float notch = ramp(.27f,.84f,s)*ramp(.98f,.8f,t);
+            top += 1.9f*rib(line,5)+notch*(.58f*sinf(chevron*.31f+phase)+.68f*sinf(x*.09f));
+            back += .85f*rib(s-.66f,.081f)+1.24f*rib(s-.15f,.17f)*strength;
+        }
         c.deposit(margin,top,back);
     });
     if (len < 95 || width < 16) return;
@@ -134,13 +176,13 @@ constexpr Shoot pattern[] = {
 
 void stellar(float a) {
     Point u=axis(a);
-    branch(u*113, a, rnd(1800,1840), 73, .4f, 0);
+    branch(u*113, a, rnd(1780,1840), 64, .46f, 0);
     for (int sign : {-1,1}) {
         float b = a+sign*P/3;
         for (auto [x,len,w] : pattern) {
-            float l = len*rnd(.91f,1.06f);
+            float l = len*rnd(.88f,1.067f);
             Point start = u*(x+rnd(-8,8));
-            branch(start, b, l, w*rnd(.9f,1.07f), l<175 ? .95f : .68f, 1);
+            branch(start, b, l, w*rnd(.81f,1.09f), l<175 ? .91f : .67f+.24f*cosf(len), 1);
             if (l>370) {
                 for (int s : {-1,1}) {
                     int k = 0;
@@ -160,7 +202,7 @@ void stellar(float a) {
 
 void fern(float a) {
     Point u=axis(a);
-    branch(u*85,a,rnd(1830,1870),56,.25f,0);
+    branch(u*85,a,rnd(1830,1870),51,.28f,0);
     for (int sign : {-1,1}) {
         float b = a+sign*P/3;
         int k=0;
@@ -213,6 +255,19 @@ void encode(const char* path) {
     int occupied=0;
     for (int i=0; i<N*N; ++i) {
         Cell c=mapIce[i];
+        if(c.edge>-1.f){
+            float x=i%N, y=i/N;
+            // Sparse rime on exposed edges and much weaker texture on
+            // the broad basal facets. Keep these irregularities in the
+            // geometry so that they move with the crystal.
+            float outer=ramp(17.f,2.f,c.edge);
+            float texture=.58f*noise(x*.036f,y*.036f)+.19f*noise(x*.142f,y*.142f);
+            float frost=noise(x*.25f,y*.25f);
+            float bead=ramp(.33f,.9f,noise(x*.16f,y*.16f))*outer;
+            c.front+=texture+.045f*frost+bead*1.55f;
+            c.back+=.49f*texture+.085f*frost*outer;
+            c.edge+=outer*(.58f*texture+bead*.48f);
+        }
         if (c.edge>0) ++occupied;
         out[i*4]   =byte(c.front*5);
         out[i*4+1] =byte(c.back*10);

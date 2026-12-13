@@ -60,9 +60,9 @@ void main(){
     float fall=exp(-d*d/(radius*radius));
     c+=key*(haze*(.13+gap*.77+shafts*.86)+fall*(1.6+gap*9.)+exp(-d*22.)*.84);
     c+=vec3(.18,.25,.36)*shafts*haze;
-    vec3 near=mix(vec3(.002,.006,.016),vec3(.009,.033,.081),clamp(uv.y+.27*uv.x,0.,1.));
-    near*=.34+.9*luma;
-    near+=key*(.03*exp(-d*5.)+.038*exp(-d*d*64.));
+    vec3 near=mix(vec3(.0008,.002,.008),vec3(.005,.023,.059),clamp(uv.y+.27*uv.x,0.,1.));
+    near*=.18+.8*luma;
+    near+=key*(.028*exp(-d*8.)+.028*exp(-d*d*82.));
     c=mix(c,near,smoothstep(.02,.87,focus));
     color=vec4(c,1.);
 }

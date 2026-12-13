@@ -4,11 +4,11 @@ precision highp sampler2D;
 in vec2 uv;
 out vec4 color;
 uniform sampler2D solid, history, panorama;
-uniform mat3 basis; // crystal -> view
+uniform mat3 basis,lastBasis; // crystal -> view
 uniform vec3 light;
 uniform vec2 offset, jitter;
 uniform float field, weight, power;
-uniform bool spectral;
+uniform bool spectral,remap;
 uniform int diagnostic;
 uniform vec3 tint;
 const float PI = 3.14159265;
@@ -116,19 +116,27 @@ vec3 world(vec3 d,vec3 location){
     vec3 env=textureLod(panorama,st,4.).rgb;
     float sky=smoothstep(-.08,.68,d.y);
     float snow=smoothstep(.1,.75,-d.y);
-    vec3 c=pow(env,vec3(3.5))*vec3(.48,.87,1.25)*(.13+sky*6.5+snow*1.85);
+    vec3 c=pow(env,vec3(3.5))*vec3(.42,.78,1.14)*(.08+sky*7.7+snow*1.75);
     c+=vec3(.4,.72,1.)*lobe(dot(d,normalize(vec3(.68,.68,.21))),19.)*4.;
     c+=vec3(.54,.76,1.)*lobe(dot(d,normalize(vec3(-.26,-.9,.14))),54.)*3.9;
     // Finite aperture of the warm light. Different parts of the
     // specimen see the light from slightly different directions.
     vec3 beam=light-location*.19;
     float nl=dot(d,normalize(beam));
-    float exposure=1.-.96*smoothstep(.57,.96,-light.z);
+    float exposure=1.-.996*smoothstep(.64,.97,-light.z);
     float key=lobe(nl,22.)*.92+lobe(nl,100.)*22.+lobe(nl,630.)*240.;
-    c+=power*tint*key*exposure/dot(beam,beam);
-    vec3 arc = normalize(vec3(.63,.54,.56)-location*.22);
+    // Soft grazing band of the illuminator. A flat facet sees past
+    // the band, while a prismatic ridge redirects its light to the lens.
+    vec3 axis=normalize(vec3(light.xy,.0001));
+    vec3 rim=normalize(axis*.40+vec3(0.,0.,-.92)-location*.115);
+    float slit=lobe(dot(d,rim),175.)*smoothstep(.2,.9,length(light.xy));
+    float beamShape=smoothstep(-.53,.89,dot(location,axis));
+    float aperture=(.17+beamShape*2.1);
+    c+=power*tint*(key*exposure*aperture/dot(beam,beam)+slit*3.1*aperture);
+    c*=.89+.14*cos(3.1*location.y+2.53*location.x);
+    vec3 arc = normalize(vec3(.63,.54,.56)-location*.35);
     float sheet=abs(dot(d,normalize(vec3(.91,-.22,-.35))));
-    c+=vec3(.48,.85,1.) * (lobe(dot(d,arc),9.)*14.+lobe(dot(d,arc),56.)*95.);
+    c+=vec3(.48,.85,1.) * (lobe(dot(d,arc),12.)*11.+lobe(dot(d,arc),67.)*110.);
     c+=vec3(.50,.84,1.)*exp2(-sheet*sheet*90.)*smoothstep(.11,.73,d.z)*19.;
     c+=vec3(.50,.87,1.)*lobe(dot(d,normalize(vec3(-.86,-.29,-.26))),22.)*4.5;
     return c;
@@ -152,7 +160,8 @@ vec3 trace(vec3 p, vec3 rd, float index){
         vec3 last=p;
         if(!nextFace(p,inner,side)) break;
         path+=length(last-p);
-        bool bubble=readIce(p.xy).w>abs(p.z)-.6 && abs(p.z)<5.2;
+        float lens=readIce(p.xy).w;
+        bool bubble=lens>.08 && abs(lens-abs(p.z))<.8;
         vec3 normal=normalAt(p,bubble?.88:1.36);
         if(dot(inner,normal)>0.) normal=-normal;
         float eta=side<0. ? index : 1./index;
@@ -172,9 +181,9 @@ vec3 trace(vec3 p, vec3 rd, float index){
     }
     // Approximate unresolved rough edges and the paths beyond the bounce cap.
     float rim=1.-abs(n.z);
-    float scatter=.009+.08*rim+.00065*min(path,95.);
+    float scatter=.006+.082*rim+.00056*min(path,95.);
     vec3 fill=vec3(.18,.34,.5)+tint*power*max(0.,dot(basis*n,light))*.35;
-    radiance+=scatter*fill+throughput*vec3(.13,.24,.38);
+    radiance+=scatter*fill+throughput*vec3(.073,.16,.28);
     return radiance;
 }
 void main(){
@@ -183,7 +192,9 @@ void main(){
     vec3 p=inv*vec3(pos,0.);
     vec3 rd=inv*vec3(0.,0.,-1.);
     vec4 sampleColor=vec4(0.);
-    if(enterIce(p,rd)){
+    vec3 plane=p-rd*(p.z/(abs(rd.z)<.01?.01:rd.z));
+    bool hit=enterIce(p,rd);
+    if(hit){
         vec3 lightPath=trace(p,rd,1.311);
         if(spectral){
             lightPath.r=trace(p,rd,1.308).r;
@@ -191,5 +202,14 @@ void main(){
         }
         sampleColor=vec4(min(lightPath,vec3(12.)),1.);
     }
-    color=mix(textureLod(history,uv,0.),sampleColor,weight);
+    vec2 prior=uv;
+    float blend=weight;
+    if(remap){
+        vec3 surfacePoint=hit ? p : plane;
+        vec2 flow=((lastBasis-basis)*surfacePoint).xy/field;
+        prior+=flow;
+        blend=mix(1.,weight,smoothstep(.065,.27,abs(rd.z)));
+        if(max(abs(prior.x-.5),abs(prior.y-.5))>=.5) blend=1.;
+    }
+    color=mix(textureLod(history,prior,0.),sampleColor,blend);
 }

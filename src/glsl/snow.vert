@@ -47,7 +47,9 @@ void main(){
     glow=ambient+lit*tint*(1.5+flicker*2.);
     brightness=twinkle*min(1.,(diameter+.35)/diameterPx)*(1.35-.68*smoothstep(6.,20.,z));
     brightness*=1.-smoothstep(.54,.675,abs(ray.y));
-    brightness*=mix(1.,.036+random(id)*.09,focus);
+    float bright=random(id);
+    brightness*=mix(1.,.009+.065*bright*bright+.88*pow(bright,37.),focus);
+    glow=mix(glow,glow*mix(vec3(.39,.74,1.2),tint*1.64,clamp(lit*2.7,0.,1.)),focus);
     shape=vec4(spin,blur/max(diameterPx,1.),diameterPx,.26+.74*abs(sin(t*1.3)));
     gl_PointSize=diameterPx;
     gl_Position=vec4(p*2.*resolution.y/resolution,0.,1.);

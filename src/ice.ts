@@ -40,7 +40,8 @@ export function makeIce(gl: GL, panorama: WebGLTexture, initial: WebGLTexture, d
   const ice = program(gl, iceSource)
   const buffers = [target(gl, dim, dim), target(gl, dim, dim)]
   let solid = initial
-  let previous = ''
+  let previous: View | undefined
+  let sequence=0
   let active = 0
   let count = 0
   let request = 0, solidVersion = 0
@@ -55,15 +56,23 @@ export function makeIce(gl: GL, panorama: WebGLTexture, initial: WebGLTexture, d
       gl.deleteTexture(solid)
       solid = replacement
       solidVersion++
-      previous = ''
+      previous = undefined
       return true
     },
     get version() { return solidVersion },
     get samples() { return count },
     render(view: View) {
-      const key = JSON.stringify(view)
-      if (key !== previous) count = 0
-      previous = key
+      const old=previous
+      const changed=JSON.stringify(view)!==JSON.stringify(old)
+      const motion=old ? Math.hypot(...view.angles.map((a,i)=>old.angles[i]-a)) : Infinity
+      // Reproject only slow rotation. A new light, zoom or pan invalidates
+      // the old samples so moving a highlight leaves no luminous trail.
+      const reproject=old && changed && motion>0 && motion<.014 &&
+        old.field===view.field && old.diagnostic===view.diagnostic &&
+        old.strength===view.strength && old.tint===view.tint &&
+        old.offset.every((v,i)=>v===view.offset[i]) && old.light.every((v,i)=>v===view.light[i])
+      if(changed) count=0
+      previous = view
       if (count < 24) {
         const dst = buffers[1-active]
         dst.bind()
@@ -79,10 +88,14 @@ export function makeIce(gl: GL, panorama: WebGLTexture, initial: WebGLTexture, d
         gl.uniform1i(u.diagnostic,view.diagnostic)
         gl.uniformMatrix3fv(u.basis,false,orientation(view.angles))
         gl.uniform1f(u.field,view.field)
-        gl.uniform1f(u.weight,1/(count+1))
+        gl.uniform1f(u.weight,reproject ? .29+motion*30 : 1/(count+1))
+        gl.uniform1i(u.remap,reproject ? 1 : 0)
+        gl.uniformMatrix3fv(u.lastBasis,false,orientation(old?.angles??view.angles))
         gl.uniform1i(u.spectral,count>0 ? 1 : 0)
         gl.uniform2fv(u.offset,view.offset)
-        gl.uniform2f(u.jitter,(radical(count+1,2)-.5)/dim,(radical(count+1,3)-.5)/dim)
+        if(changed && !reproject) sequence=0
+        const tap=++sequence
+        gl.uniform2f(u.jitter,(radical(tap,2)-.5)/dim,(radical(tap,3)-.5)/dim)
         gl.drawArrays(gl.TRIANGLES,0,3)
         dst.finish()
         count++

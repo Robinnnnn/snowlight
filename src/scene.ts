@@ -16,7 +16,7 @@ export function makeScene(gl: GL, panorama: WebGLTexture) {
   let sky: ReturnType<typeof target>
   return (
     time:number, focus:number, aim:Vec2, light:Vec3, tint:Vec3, strength:number,
-    texture:WebGLTexture, side:number, center:Vec2, opacity:number, dots:Float32Array
+    texture:WebGLTexture, side:number, center:Vec2, opacity:number, dots:Float32Array, plane:number[]
   ) => {
     if (width!==gl.drawingBufferWidth || height!==gl.drawingBufferHeight) {
       width=gl.drawingBufferWidth
@@ -66,6 +66,7 @@ export function makeScene(gl: GL, panorama: WebGLTexture) {
     gl.uniform1f(u.side,side)
     gl.uniform1f(u.focus,focus)
     gl.uniform1f(u.opacity,opacity)
+    gl.uniform3fv(u.plane,plane)
     gl.drawArrays(gl.TRIANGLES,0,3)
   }
 }
