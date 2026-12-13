@@ -16,7 +16,8 @@ page=page.replace(/<link rel="stylesheet" crossorigin href="([^"]+)">/,(_,path)=
   return '<script type="module">'+js+'</script>'
 }).replaceAll('/mark.svg',data('mark.svg'))
 
-const maps=['path.webp',...readdirSync('dist/ice').map(path=>'ice/'+path)]
+const maps=['path.webp',...['ice','variety'].flatMap(folder =>
+  readdirSync('dist/'+folder).filter(path=>mimes[extname(path)]).map(path=>folder+'/'+path))]
 const assets=maps.map(path=>'<script type="application/octet-stream" id="/'+path+'">'+data(path)+'</script>').join('\n')
 const credits=[file('credits.txt'), ...['@fontsource/instrument-serif','@fontsource-variable/inter']
   .map(name=>readFileSync('node_modules/'+name+'/LICENSE'))].join('\n')

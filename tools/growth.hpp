@@ -1,4 +1,5 @@
 #pragma once
+#include "solid.hpp"
 
 // The footprint and freezing times follow Clifford A. Reiter's hexagonal
 // diffusion model (2005), https://doi.org/10.1016/j.chaos.2004.06.071.
@@ -130,7 +131,7 @@ float arrival(const Grid& grid,float x,float y) {
     return total>0 ? t/(total*(grid.step-1)) : 1.f;
 }
 
-void writeTimes(const Grid& grid,int history) {
+void writeTimes(const Grid& grid,const char* path, ImageWriter write=writePNG) {
     constexpr int w=N/2;
     // 0 indicates unseen ice. 1 marks connected ice and 2..5 mark the
     // four layers of padding. 255 is untouched background.
@@ -187,8 +188,7 @@ void writeTimes(const Grid& grid,int history) {
     png.version=PNG_IMAGE_VERSION;
     png.width=png.height=w;
     png.format=PNG_FORMAT_GRAY;
-    const char* path=history==2 ? ".tmp/age2.png" : ".tmp/age6.png";
-    if (!png_image_write_to_file(&png,path,0,values.data(),0,nullptr)) {
+    if (!write(&png,path,values.data())) {
         fprintf(stderr,"%s\n",png.message);
         exit(1);
     }
@@ -274,7 +274,7 @@ void grow(int history=6) {
     vapor::Grid crystal;
     crystal.freeze(history);
     vapor::contour(crystal);
-    vapor::writeTimes(crystal,history);
+    vapor::writeTimes(crystal,history==2 ? ".tmp/age2.png" : ".tmp/age6.png");
     vapor::relief();
     vapor::veins(crystal);
     plate({},0,190,22,true);

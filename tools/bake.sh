@@ -11,3 +11,5 @@ done
 cp .tmp/age2.png .tmp/age6.png public/ice/
 ${CXX:-c++} -std=c++17 -O3 -Wall -Wextra -pedantic tools/stamps.cpp $(pkg-config --cflags --libs libpng) -o .tmp/stamps
 .tmp/stamps
+${CXX:-c++} -std=c++17 -O3 -Wall -Wextra -pedantic tools/variety.cpp $(pkg-config --cflags --libs libpng libwebp) -o .tmp/variety-bake
+.tmp/variety-bake

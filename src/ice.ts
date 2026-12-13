@@ -1,13 +1,18 @@
 import { loadTexture, program, target, type GL } from './gl'
 import iceSource from './glsl/ice.glsl?raw'
 
-export const crystals = [
+import catalog from './catalog.json'
+import { expand } from './shape'
+
+const originals = [
   {id:'dendrite', name:'Stellar dendrite', mm:3.8, age:'age6'},
   {id:'lace', name:'Open dendrite', mm:3.2, age:'age2'},
   {id:'stellar', name:'Branching star', mm:3.6},
   {id: 'fern', name:'Fernlike dendrite', mm:5.2},
   {id: 'sector', name:'Stellar plate', mm:2.6},
 ]
+const simulated=catalog.map((v,i)=>({...v, id:'form-'+(i+1), age:String(i)}))
+export const crystals = [...originals, ...simulated]
 export type Vec3 = [number, number, number]
 export type Vec2 = [number, number]
 
@@ -40,15 +45,27 @@ export interface View {
   growth: number
 }
 
-export async function loadIce(gl:GL, index:number){
+export async function loadIce(gl:GL, index:number, seed=0){
   const {id,age}=crystals[index]
-  const solid=await loadTexture(gl,'/ice/'+id+'.webp')
-  try {
-    return {solid,age:age ? await loadTexture(gl,'/ice/'+age+'.png') : null}
-  } catch(error) {
-    gl.deleteTexture(solid)
-    throw error
+  const wedge=index>=originals.length
+  const folder=wedge ? '/variety/' : '/ice/'
+  const load=async (name:string,clock:boolean)=>{
+    const map=await loadTexture(gl,folder+name)
+    return expand(gl,map,wedge,seed,clock)
   }
+  const [solid,clock]=await Promise.allSettled([
+    load((wedge?age:id)+'.webp',false),
+    age ? load(age+'.png',true) : null
+  ])
+  if(solid.status==='rejected'){
+    if(clock.status==='fulfilled') gl.deleteTexture(clock.value)
+    throw solid.reason
+  }
+  if(clock.status==='rejected'){
+    gl.deleteTexture(solid.value)
+    throw clock.reason
+  }
+  return {solid:solid.value,age:clock.value}
 }
 
 export function makeIce(gl: GL, panorama: WebGLTexture, initial: Awaited<ReturnType<typeof loadIce>>, dim: number) {
@@ -65,9 +82,9 @@ export function makeIce(gl: GL, panorama: WebGLTexture, initial: Awaited<ReturnT
   let count = 0
   let request = 0, solidVersion = 0
   return {
-    async change(index: number) {
+    async change(index: number,seed=0) {
       const id = ++request
-      const replacement = await loadIce(gl,index)
+      const replacement = await loadIce(gl,index,seed)
       if (id !== request) {
         release(replacement)
         return false

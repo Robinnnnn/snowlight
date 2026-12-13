@@ -33,7 +33,7 @@ export function program(gl: GL, fragment: string, vertex = quad) {
   }
 }
 
-function texture(gl: GL, mips: boolean, repeat = false) {
+export function texture(gl: GL, mips: boolean, repeat = false) {
   const t = gl.createTexture()!
   const target = gl.TEXTURE_2D
   gl.bindTexture(target, t)

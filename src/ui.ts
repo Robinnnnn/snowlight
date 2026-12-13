@@ -10,7 +10,7 @@ const all = (selector:string) => document.querySelectorAll<HTMLElement>(selector
 
 export function setupUI(
   canvas:HTMLCanvasElement, view:Controls, index:number,
-  change:(index:number)=>Promise<boolean>, capture:(name:string)=>void,
+  change:(index:number,seed?:number)=>Promise<boolean>, capture:(name:string)=>void,
 ){
   const zoom=input('lens'), settings=byId('settings'), hud=byId('hud')
   const play=button('play'), guide=byId<HTMLDialogElement>('guide')
@@ -45,7 +45,7 @@ export function setupUI(
     closeGrowth()
     view.pending=true
     try {
-      if(await change(family)){
+      if(await change(family,seed)){
         index=family
         view.spin=0
         view.angles=[.14*Math.cos(seed),.23*Math.sin(seed),roll]

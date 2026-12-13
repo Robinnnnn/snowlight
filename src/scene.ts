@@ -7,10 +7,12 @@ import particleSource from './glsl/near.glsl?raw'
 import nearSource from './glsl/near.vert?raw'
 import composeSource from './glsl/compose.glsl?raw'
 
-export function makeScene(gl: GL, panorama: WebGLTexture, shapes: WebGLTexture) {
+import variation from './glsl/variation.glsl?raw'
+
+export function makeScene(gl: GL, panorama: WebGLTexture, shapes: WebGLTexture, forms: WebGLTexture) {
   const forest = program(gl,forestSource)
   const snow = program(gl,snowSource,vertexSource)
-  const near = program(gl,particleSource,nearSource)
+  const near = program(gl,particleSource.replace('/*variation*/',variation),nearSource)
   const flakes = gl.createBuffer()
   const compose = program(gl,composeSource)
   let width = 0, height = 0
@@ -46,7 +48,8 @@ export function makeScene(gl: GL, panorama: WebGLTexture, shapes: WebGLTexture) 
         if(pass===snow) {
           gl.drawArrays(gl.POINTS,0,12000)
         } else if (focus<.42) {
-          pass.samplers(shapes)
+          pass.samplers(shapes,forms)
+          gl.uniform1i(u.forms,1)
           gl.uniform1i(u.shapes,0)
           gl.bindBuffer(gl.ARRAY_BUFFER,flakes)
           gl.bufferData(gl.ARRAY_BUFFER,dots,gl.DYNAMIC_DRAW)

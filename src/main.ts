@@ -9,12 +9,13 @@ async function start(gl: GL) {
   const canvas = gl.canvas as HTMLCanvasElement
   const params = new URLSearchParams(location.search)
   const index = Math.max(0,crystals.findIndex(v=>v.id===params.get('id')))
-  const [solid, sky, shapes] = await Promise.all([
-    loadIce(gl,index),
+  const [solid, sky, shapes, forms] = await Promise.all([
+    loadIce(gl,index,Math.floor(clamp(Number(params.get('seed'))||0,0,16777215))),
     loadTexture(gl, '/path.webp', true),
     loadTexture(gl, '/ice/shapes.png', true),
+    loadTexture(gl, '/variety/thumbs.png', true),
   ])
-  const draw = makeScene(gl,sky,shapes)
+  const draw = makeScene(gl,sky,shapes,forms)
   const dim = Math.min(innerWidth,innerHeight)*devicePixelRatio
   const ice = makeIce(gl,sky,solid,dim>=970 && innerWidth>=900 ? 1280 : 1024)
   const view = new Controls(canvas)

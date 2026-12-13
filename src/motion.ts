@@ -29,7 +29,7 @@ const population=Array.from({length:144},(_,k)=>{
   speed:.077+.183*random(i*5+4),
   diameter:.008+.027*random(i*5+5)**1.9,
   family:Math.floor(Math.random()*crystals.length),
-  seed:Math.random()*300+2
+  seed:1+Math.floor(Math.random()*16777214)
 }})
 
 export class Fall {
