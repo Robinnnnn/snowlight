@@ -304,4 +304,5 @@ int main() {
         grow(history);
         encode(history==2 ? ".tmp/lace.png" : ".tmp/dendrite.png");
     }
+    return 0;
 }

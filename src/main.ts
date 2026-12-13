@@ -9,11 +9,12 @@ async function start(gl: GL) {
   const canvas = gl.canvas as HTMLCanvasElement
   const params = new URLSearchParams(location.search)
   const index = Math.max(0,crystals.findIndex(v=>v.id===params.get('id')))
-  const [solid, sky] = await Promise.all([
+  const [solid, sky, shapes] = await Promise.all([
     loadIce(gl,index),
     loadTexture(gl, '/path.webp', true),
+    loadTexture(gl, '/ice/shapes.png', true),
   ])
-  const draw = makeScene(gl,sky)
+  const draw = makeScene(gl,sky,shapes)
   const dim = Math.min(innerWidth,innerHeight)*devicePixelRatio
   const ice = makeIce(gl,sky,solid,dim>=970 && innerWidth>=900 ? 1280 : 1024)
   const view = new Controls(canvas)
@@ -52,7 +53,7 @@ async function start(gl: GL) {
     const focus=smooth(0,.66,z)
     const {width,height}=canvas
     const unit=view.unit*height/innerHeight
-    const size=magnification(z)*unit+(diameter*height-magnification(0)*unit)*(1-smooth(0,.27,z))
+    const size=magnification(z)*unit+(diameter*height-magnification(0)*unit)*(1-smooth(.13,.42,z))
     const side=Math.min(size,Math.max(width,height))
     const center:Vec2=[drift[0]*height*(1+.62*focus),drift[1]*height*(1+.62*focus)]
     const offset:Vec2=[0,0]

@@ -1,4 +1,4 @@
-import type {Vec2, Vec3} from './ice'
+import {crystals,type Vec2,type Vec3} from './ice'
 
 export const WHOLE = .7
 export const clamp = (x:number, min=0, max=1) => Math.min(max, Math.max(min,x))
@@ -17,20 +17,28 @@ const random = (seed:number) => {
   const v = Math.sin(24.1476*seed)*41249.32
   return v-Math.floor(v)
 }
-const population=Array.from({length:144},(_,i)=>({
+// Shuffle the foreground at page load. Position, silhouette and growth
+// history stay paired while a particle tumbles and while it's being tracked.
+const nonce=Math.floor(Math.random()*1000000)
+const population=Array.from({length:144},(_,k)=>{
+  const i=nonce+k
+  return {
   x:(random(i*5+1)-.5)*2.65,
   y:(random(i*5+2)-.5)*1.3,
   phase:random(i*5+3)*Math.PI*2,
   speed:.077+.183*random(i*5+4),
-  diameter:.005+.010*random(i*5+5),
-}))
+  diameter:.008+.027*random(i*5+5)**1.9,
+  family:Math.floor(Math.random()*crystals.length),
+  seed:Math.random()*300+2
+}})
 
 export class Fall {
   time=0
   private tracked=0
   private start=0
   private origin:Vec2=[0,0]
-  readonly dots=new Float32Array(population.length*4)
+  readonly dots=new Float32Array(population.length*6)
+  last=-1
 
   private position(index:number, time:number):Vec2 {
     const {x,y,phase,speed}=population[index]
@@ -48,7 +56,11 @@ export class Fall {
     let best=Infinity
     population.forEach((_,i)=>{
       const [x,y]=this.wrapped(i)
-      const score=(x-point[0])**2+(y-point[1])**2
+      if(Math.abs(y)>.51 || Math.abs(x)>.5*innerWidth/innerHeight+.01) return
+      const d=Math.hypot(x-point[0],y-point[1])
+      const {diameter,family}=population[i]
+      const hit=d<=diameter*.55
+      const score=hit ? d*.1 : d+Math.max(0,.034-diameter)*.75+(this.last===family?.1:0)
       if(score<best) {
         best=score
         this.tracked=i
@@ -56,6 +68,9 @@ export class Fall {
     })
     this.start=this.time
     this.origin=this.wrapped(this.tracked)
+    const flake=population[this.tracked]
+    this.last=flake.family
+    return flake
   }
 
   follow(lens:number, dt:number) {
@@ -70,22 +85,24 @@ export class Fall {
     const [x0,y0]=this.position(this.tracked,this.start)
     const position:Vec2=[this.origin[0]+.27*Math.tanh((x-x0)/.27),this.origin[1]+.37*Math.tanh((y-y0)/.37)]
     const rotation:Vec3=[
-      .96*Math.sin(phase+this.time*1.4),
-      .79*Math.cos(phase+this.time*1.73),
-      .66*Math.sin(this.time*.76+phase),
+      .75*Math.sin(phase+this.time*1.4),
+      .72*Math.cos(phase+this.time*1.73),
+      .65*Math.sin(this.time*.76+phase),
     ]
     const t=1-smooth(.035,.61,lens)
-    const reveal=smooth(.012,.15,lens)
+    const reveal=smooth(.045,.14,lens)
     for(let i=0;i<population.length;i++){
       const [u,v]=this.wrapped(i)
-      this.dots[i*4]=u
-      this.dots[i*4+1]=v
-      this.dots[i*4+2]=population[i].diameter
-      this.dots[i*4+3]=population[i].phase
+      this.dots[i*6]=u
+      this.dots[i*6+1]=v
+      this.dots[i*6+2]=population[i].diameter
+      this.dots[i*6+3]=population[i].phase
+      this.dots[i*6+4]=population[i].family
+      this.dots[i*6+5]=population[i].seed
       if(i===this.tracked && reveal>0) {
-        this.dots[i*4]=position[0]
-        this.dots[i*4+1]=position[1]
-        this.dots[i*4+2]*=1-reveal
+        this.dots[i*6]=position[0]
+        this.dots[i*6+1]=position[1]
+        this.dots[i*6+2]*=1-reveal
       }
     }
     // Keep the forest horizon in frame when acquiring a flake at a corner.

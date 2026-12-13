@@ -38,10 +38,28 @@ export function setupUI(
   const syncSpecimen=()=>{
     grow.hidden=!crystals[index].age
     byId('name').textContent=crystals[index].name
-    byId('meta').textContent=`0${index+1} / 0${crystals.length}    ·    ${crystals[index].mm} mm`
+    byId('meta').textContent=`${String(index+1).padStart(2,'0')} / ${String(crystals.length).padStart(2,'0')}    ·    ${crystals[index].mm} mm`
+  }
+  view.onCatch=async (family,seed,roll)=>{
+    if(busy) return
+    closeGrowth()
+    view.pending=true
+    try {
+      if(await change(family)){
+        index=family
+        view.spin=0
+        view.angles=[.14*Math.cos(seed),.23*Math.sin(seed),roll]
+        syncSpecimen()
+      }
+    }catch(error){
+      console.error(error)
+      say('Could not load that crystal. Try again.')
+    }finally{
+      view.pending=false
+    }
   }
   const choose=async (direction:number)=>{
-    if(busy) return
+    if(busy||view.pending) return
     busy=true
     closeGrowth()
     const i=(index+direction+crystals.length)%crystals.length

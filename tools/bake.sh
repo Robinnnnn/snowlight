@@ -9,3 +9,5 @@ for crystal in stellar sector fern lace dendrite; do
     mv ".tmp/$crystal.webp" "public/ice/$crystal.webp"
 done
 cp .tmp/age2.png .tmp/age6.png public/ice/
+${CXX:-c++} -std=c++17 -O3 -Wall -Wextra -pedantic tools/stamps.cpp $(pkg-config --cflags --libs libpng) -o .tmp/stamps
+.tmp/stamps

@@ -8,6 +8,8 @@ const mid=(a:Vec2,b:Vec2):Vec2=>[(a[0]+b[0])/2,(a[1]+b[1])/2]
 
 export class Controls {
   fall = new Fall()
+  pending=false
+  onCatch?:(family:number,seed:number,roll:number)=>void
   lens = 0
   goal = 0
   pan:Vec2=[0,0]
@@ -61,7 +63,10 @@ export class Controls {
   setLens(z:number, anchor?:Vec2) {
     this.trip=undefined
     z=clamp(z)
-    if(this.lens<=.01 && this.goal<=.01 && z>0) this.fall.pick(anchor??[0,.08])
+    if(this.lens<=.012 && this.goal<=.012 && z>0){
+      const flake=this.fall.pick(anchor??[0,.08])
+      if(anchor) this.onCatch?.(flake.family,flake.seed,flake.phase)
+    }
     if(z>WHOLE && anchor) {
       const delta=innerHeight/this.unit*(1/magnification(z)-1/magnification(Math.max(WHOLE,this.goal)))
       this.dest=[this.dest[0]+anchor[0]*delta,this.dest[1]+anchor[1]*delta]
@@ -187,6 +192,9 @@ export class Controls {
   }
 
   step(dt:number) {
+    if(this.pending && this.goal>.012){
+      return this.fall.follow(this.lens,0)
+    }
     if(this.trip) {
       const trip=this.trip
       trip.elapsed+=dt
