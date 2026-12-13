@@ -31,6 +31,10 @@ Open the [base form](http://127.0.0.1:5481/?id=form-5&z=.7&paused), [uneven arms
 
 [See all 53 forms in gallery order](docs/crystals.jpg). The number at the lower left identifies a base form. Each foreground flake also has an individual seed.
 
+## Film
+
+[Render the 24-second walkthrough](film/README.md) with three catches, moving light and a branch close-up. The same source makes a clean cut without the gesture cues and labels.
+
 ## Under the lens
 
 - **Growth.** C++ diffuses vapor across a hexagonal lattice and records when each cell freezes. Changing the starting humidity and the deposition schedule produces 50 simulated forms. Three additional studies use explicit geometric construction. Only simulated forms offer Growth. Scrub the timeline to see the freezing order.

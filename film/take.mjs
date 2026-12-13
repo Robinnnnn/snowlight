@@ -72,3 +72,19 @@ export function lamp(f){
   const a=coord(0),e=coord(1)
   return {angle:a,elevation:e,index:k,start,end}
 }
+
+// Keep the foreground simulation on its original clock. Only integrate the
+// near part of a flight where the camera is already locked to the specimen.
+export function exposure(f,dt){
+  const macro=(f>detail[0]&&f<detail[1])||(f>detail[2]&&f<detail[3])
+  const retreat=back.find(([a,b])=>f>a&&f<b)
+  const approach=catches.find(([a,b])=>f>a&&f<b)
+  let width=0
+  if(macro) width=.30
+  for(const shot of [retreat,approach]) if(shot){
+    const [a,b]=shot
+    const u=(f-a)/(b-a)
+    width=.28*smooth(((shot===approach?u:1-u)-.52)/.15)
+  }
+  return {dt,half:.5*width*Math.min(dt,tick(f+1)),taps:macro?23:9}
+}

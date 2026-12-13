@@ -5,7 +5,8 @@ import { resolve } from 'node:path'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import timing from './timing.json' with {type:'json'}
-import { back,catches,detail,entropy,heroPose,lamp,length,overlap,subjects,tick } from './take.mjs'
+import { back,catches,detail,entropy,exposure,heroPose,lamp,length,overlap,subjects,tick } from './take.mjs'
+import {prepareShutter} from './exposure.mjs'
 
 const root=fileURLToPath(new URL('../',import.meta.url))
 const draft=process.argv.includes('--draft')
@@ -17,7 +18,7 @@ const ext=draft?'jpg':'png'
 mkdirSync(folder,{recursive:true})
 const server=await preview({root,preview:{host:'127.0.0.1',port:0}})
 const browser=await chromium.launch({channel:'chrome',args:['--enable-gpu','--force-color-profile=srgb']})
-const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1,reducedMotion:"no-preference"})
+const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1,reducedMotion:'no-preference'})
 const errors=[]
 page.on('pageerror',e=>errors.push(e.message))
 page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
@@ -78,6 +79,7 @@ try{
     }
     window.draw(0,12)
   })
+  await page.evaluate(prepareShutter)
   await glCheck()
   const start=Date.now()
   for(let f=0;f<length+overlap;f++){
@@ -98,7 +100,7 @@ try{
       pointer={x:x/width,y:y/height,mode:'light'}
     }
     lastLight=light
-    await page.evaluate(dt=>window.draw(dt,Math.max(1,Math.ceil(dt/.055))),dt)
+    await page.evaluate(step=>window.advance(step),draft?{dt,half:0}:exposure(f,dt))
     if(back.some(([n])=>n===f)) await click('#far')
     if(atCatch>=0){
       // Listen for the app's own confirmation that both data maps loaded.
@@ -125,6 +127,10 @@ try{
       pointer={x:x/width,y:y/height,mode:f===detail[0]?'detail':'return'}
     }
     const capture=await page.evaluate(({draft,samples})=>{
+      if(window.exposure){
+        const {z,sheet}=window.exposure
+        return {z,targets:[],image:sheet.toDataURL().split(',')[1]}
+      }
       const z=+document.getElementById('lens').value
       if(z>0 && samples>1)window.draw(0,samples-1)
       const targets=[]

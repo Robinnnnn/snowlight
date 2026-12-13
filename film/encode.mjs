@@ -3,7 +3,7 @@ import {mkdirSync,readFileSync,renameSync,statSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
-import {duration,fps,length} from './take.mjs'
+import {catches,duration,fps,length} from './take.mjs'
 
 const root=fileURLToPath(new URL('../',import.meta.url))
 const work=resolve(root,'.tmp/social')
@@ -55,5 +55,11 @@ const peak=Math.max(...bytes.map((_,i)=>bytes.slice(i,i+fps).reduce((a,b)=>a+b,0
 assert.ok(peak<25000000)
 const data=readFileSync(pending)
 assert.ok(data.indexOf('moov')>0 && data.indexOf('moov')<data.indexOf('mdat'))
+if(!clean){
+  // The last catch has settled and the branch tap has yet to appear.
+  const cover=catches.at(-1)[1]+2
+  run(['-i',resolve(frames,cover+'.png'),'-frames:v','1','-pix_fmt','yuvj444p','-q:v','2',
+    '-update','1',resolve(out,name+'.jpg')])
+}
 renameSync(pending,video)
 console.log(video,format.size,'bytes,',length,'frames,',peak,'peak bits over one second')
