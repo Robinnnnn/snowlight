@@ -1,6 +1,7 @@
 const symbols:Record<string,string> = {
   pause:'<path d="M8 6v12M16 6v12" stroke-width="2.4"/>',
   play:'<path d="M7 4.5 19 12 7 19.5Z"/>',
+  link:'<path d="M10 13.6a4.6 4.6 0 0 0 6.8.4l3.1-3.1a4.75 4.75 0 0 0-6.7-6.7l-1.8 1.7M14 10.4a4.6 4.6 0 0 0-6.8-.4l-3.1 3.1a4.75 4.75 0 0 0 6.7 6.7l1.8-1.7"/>',
   camera:'<path d="M3 7h4l1.8-3h6.4L17 7h4a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/>',
   info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.8" r=".48" fill="currentColor"/>',
   expand:'<path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/>',

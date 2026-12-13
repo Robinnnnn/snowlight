@@ -76,6 +76,12 @@ export class Controls {
     this.limitPan()
   }
 
+  place(position:Vec2){
+    this.dest=position
+    this.limitPan()
+    this.pan=[...this.dest]
+  }
+
   private limitPan(){
     const limit=.47*smooth(WHOLE,1,this.goal)
     const length=Math.hypot(...this.dest)

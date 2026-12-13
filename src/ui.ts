@@ -1,4 +1,5 @@
-import { crystals } from './ice'
+import { crystals,type Vec3 } from './ice'
+import { crystalLink } from './bookmark'
 import { icon } from './icons'
 import { WHOLE, newSeed, pose } from './motion'
 import type { Controls, Tool } from './controls'
@@ -10,14 +11,15 @@ const all = (selector:string) => document.querySelectorAll<HTMLElement>(selector
 
 export function setupUI(
   canvas:HTMLCanvasElement, view:Controls, index:number,
-  change:(index:number,seed?:number)=>Promise<boolean>, capture:(name:string)=>void,
+  change:(index:number,seed?:number)=>Promise<boolean>, capture:(name:string)=>void,lampColor:number,
 ){
   const zoom=input('lens'), settings=byId('settings'), hud=byId('hud')
   const play=button('play'), guide=byId<HTMLDialogElement>('guide')
   const help=button('help'), screen=button('screen'), tune=button('tune')
   const haze=input('haze')
   const color=input('color'), power=input('power'), pass=byId<HTMLSelectElement>('pass')
-  const hint=byId('hint')
+  const hint=byId('hint'), link=button('link')
+  let renderedAngles=view.angles
   const history=byId('history'),grow=button('grow'),replay=button('replay'),age=input('age')
   let replaying=false
   const stops:[string,number][]=[['far',0],['whole',WHOLE],['near',.97]]
@@ -184,6 +186,7 @@ export function setupUI(
     if(view.lens<=.045 && last>.045 && view.tool!=='rotate') view.tool='rotate'
     if((last<=.045)!==(view.lens<=.045)) syncSpecimen()
     last=view.lens
+    link.hidden=location.protocol==='file:' || last<.62
     hint.classList.toggle('macro',last>.56)
     const pan=document.querySelector<HTMLButtonElement>('[data-tool="pan"]')!
     pan.hidden=last<=WHOLE+.015
@@ -207,6 +210,17 @@ export function setupUI(
     capture(view.lens<=.045?'snowfall':crystals[index].id+'-'+view.selected.seed)
     button('capture').innerHTML=icon('done')
     window.setTimeout(()=>{button('capture').innerHTML=icon('camera')},1300)
+  }
+  link.onclick=async ()=>{
+    const saved=crystalLink(view,renderedAngles,+color.value)
+    try{
+      await navigator.clipboard.writeText(saved)
+      link.innerHTML=icon('done')
+      say('Crystal link copied',1800)
+      window.setTimeout(()=>{link.innerHTML=icon('link')},1600)
+    }catch{
+      window.prompt('Copy this crystal link',saved)
+    }
   }
   play.onclick=toggleMotion
   help.onclick=()=>{
@@ -257,10 +271,13 @@ export function setupUI(
     view.haze=+haze.value/100
     updateSettings()
   }
-  color.oninput=()=>{
+  const setColor=()=>{
     const t=+color.value/100
     view.tint=t<.5 ? [1,.30+1.4*t,.08+.92*Math.pow(2*t,1.7)] : [1-(t-.5)*1.52,1-(t-.5)*.75,1]
   }
+  color.oninput=setColor
+  color.value=String(lampColor)
+  if(lampColor!==18) setColor()
   pass.onchange=()=>{view.diagnostic=+pass.value;updateSettings()}
   canvas.addEventListener('pointerdown',()=>{hint.style.opacity='0'})
   window.addEventListener('keydown',e=>{
@@ -304,7 +321,8 @@ export function setupUI(
   hud.hidden=false
   byId('loading').hidden=true
   if(view.lens<.1) say('Choose a falling flake',5800)
-  return {update(){
+  return {update(angles:Vec3){
+    renderedAngles=angles
     if(still!==(history.hidden?view.still:!view.growing)) syncPlay()
     onZoom()
     if(!history.hidden){

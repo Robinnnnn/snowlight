@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1 --port 5482 --strictPort",
     "standalone": "npm run build && node tools/standalone.mjs",
-    "bake": "./tools/bake.sh"
+    "bake": "./tools/bake.sh",
+    "check": "npm run build && node tools/check.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

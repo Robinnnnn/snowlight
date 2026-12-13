@@ -154,3 +154,7 @@ dd{color:#ccd6e3}
   #specimen button{min-width:23px}
 }
 #settings #explain{margin:0 0 10px;color:#c1d3e5}
+@media(max-width:355px){
+  header button{min-width:32px;padding:0 6px}
+  h1{font-size:26px}
+}

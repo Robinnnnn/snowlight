@@ -4,6 +4,7 @@ import { makeScene } from './scene'
 import { magnification, smooth, clamp, newSeed } from './motion'
 import { Controls } from './controls'
 import { setupUI } from './ui'
+import { restore } from './bookmark'
 
 async function start(gl: GL) {
   const canvas = gl.canvas as HTMLCanvasElement
@@ -31,9 +32,7 @@ async function start(gl: GL) {
   const ice = makeIce(gl,sky,solid,dim>=970 && innerWidth>=900 ? 1280 : 1024)
   view.lens=view.goal=clamp(Number(params.get('z'))||0)
   view.paused=params.has('paused')||matchMedia('(prefers-reduced-motion: reduce)').matches
-  const growth=Number(params.get('growth')??1)
-  view.growth=Number.isFinite(growth)?clamp(growth):1
-  view.diagnostic=Math.round(clamp(Number(params.get('mode')) || 0,0,4))
+  const lampColor=restore(view,params)
   const resize = () => {
     const dpr=Math.min(devicePixelRatio,2,Math.sqrt(3500000/(innerWidth*innerHeight)))
     canvas.width = Math.round(innerWidth*dpr)
@@ -42,7 +41,7 @@ async function start(gl: GL) {
   resize()
   window.onresize = resize
   let captureName=''
-  const ui=setupUI(canvas,view,index,ice.change,name=>{captureName=name})
+  const ui=setupUI(canvas,view,index,ice.change,name=>{captureName=name},lampColor)
   let intro=!params.has('z')&&!view.paused
   let introTime=0
   const stopIntro=()=>{intro=false}
@@ -80,7 +79,7 @@ async function start(gl: GL) {
     angles[0]+=.12*Math.sin(spin*.33)*focus
     angles[1]+=.22*Math.sin(spin*.41)*focus
     angles[2]+=.15*Math.sin(spin*.25)*focus
-    ui.update()
+    ui.update(angles)
     const pass={angles,light:sun,tint,strength,haze:view.haze,diagnostic,field:4096*side/size,offset,growth:view.growth}
     const frame=JSON.stringify([pass,width,height,side,center,view.fall.time,ice.version])
     if(!captureName && frame===previousFrame && (ice.samples>=24 || reveal===0)) return
