@@ -186,3 +186,14 @@ dd{color:#ccd6e3}
   #settings #explain{display:none}
   #settings .actions{grid-column:1/-1;margin:0 -6px -2px}
 }
+@media(max-height:510px){
+  #settings{top:48px;bottom:auto;max-height:calc(100dvh - 110px);width:242px;padding:10px 14px}
+  #settings .heading{margin-bottom:4px}
+  #settings h2{font-size:22px}
+  #settings label{font-size:11px;margin:1px 0 0}
+  #settings input{height:24px}
+  #settings select{min-height:27px;margin:3px 0 0;padding:4px;font-size:12px}
+  #settings #explain{display:none}
+  #settings .actions{margin:0 -8px -6px}
+  .actions button{font-size:11px;padding:0 4px}
+}
