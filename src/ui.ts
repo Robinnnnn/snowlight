@@ -15,6 +15,7 @@ export function setupUI(
   const zoom=input('lens'), settings=byId('settings'), hud=byId('hud')
   const play=button('play'), guide=byId<HTMLDialogElement>('guide')
   const help=button('help'), screen=button('screen'), tune=button('tune')
+  const haze=input('haze')
   const color=input('color'), power=input('power'), pass=byId<HTMLSelectElement>('pass')
   const hint=byId('hint')
   const history=byId('history'),grow=button('grow'),replay=button('replay'),age=input('age')
@@ -119,7 +120,16 @@ export function setupUI(
   const updateSettings=()=>{
     power.value=String(Math.round(100*view.strength))
     byId('powerVal').textContent=power.value+'%'
+    haze.value=String(Math.round(view.haze*100))
+    byId('hazeVal').textContent=haze.value+'%'
     pass.value=String(view.diagnostic)
+    byId('explain').textContent=[
+      'Drag with Light selected to move the warm source around the crystal.',
+      'Light reflected off the first ice surface. The edges brighten at grazing angles.',
+      'Light that enters the ice, bends and may reflect inside before escaping.',
+      'The colors indicate which way each visible surface faces.',
+      'Light redirected by tiny defects, shown at six times its contribution to the scene.'
+    ][view.diagnostic]
   }
   const reset=()=>{
     closeGrowth()
@@ -142,7 +152,7 @@ export function setupUI(
       else button(id).removeAttribute('aria-current')
     }
     updateTool()
-    if(first && last>.6) {
+    if(first && last>.6 && last<.8) {
       first=false
       say(matchMedia('(pointer:coarse)').matches ? 'Drag to rotate  ·  Pinch to zoom' : 'Drag to rotate  ·  Scroll to zoom')
     }
@@ -201,11 +211,15 @@ export function setupUI(
     view.strength=+power.value/100
     updateSettings()
   }
+  haze.oninput=()=>{
+    view.haze=+haze.value/100
+    updateSettings()
+  }
   color.oninput=()=>{
     const t=+color.value/100
-    view.tint=t<.5 ? [1,.30+1.4*t,.08+1.84*t*t*2] : [1-(t-.5)*1.52,1-(t-.5)*.75,1]
+    view.tint=t<.5 ? [1,.30+1.4*t,.08+.92*Math.pow(2*t,1.7)] : [1-(t-.5)*1.52,1-(t-.5)*.75,1]
   }
-  pass.onchange=()=>{view.diagnostic=+pass.value}
+  pass.onchange=()=>{view.diagnostic=+pass.value;updateSettings()}
   canvas.addEventListener('pointerdown',()=>{hint.style.opacity='0'})
   window.addEventListener('keydown',e=>{
     if(guide.open || e.ctrlKey || e.metaKey || e.altKey) return
@@ -222,6 +236,7 @@ export function setupUI(
     if(k==='h') hud.classList.toggle('clean')
     else if(k===' ' && !(e.target instanceof HTMLButtonElement)) {e.preventDefault();toggleMotion()}
     else if(k==='r') reset()
+    else if(k==='q'||k==='e') {view.angles[2]+=k==='q'?.075:-.075;view.hold=true}
     else if(k==='l'){view.tool=view.tool==='light'?'rotate':'light';updateTool()}
     else if(k==='+' || k==='=') view.setLens(view.goal+.062)
     else if(k==='-') view.setLens(view.goal-.062)

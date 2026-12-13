@@ -8,6 +8,7 @@ uniform sampler2D ice, scene;
 uniform float side, focus, opacity;
 uniform vec2 center;
 uniform vec3 plane;
+uniform bool isolate;
 float noise(vec2 p){
     return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));
 }
@@ -27,6 +28,7 @@ void main(){
     float texels=float(textureSize(ice,0).x);
     float footprint=texels/side;
     vec3 c=texture(scene,uv).rgb;
+    if(isolate) c=mix(c,vec3(.001,.002,.004),focus);
     if(opacity>0. && max(abs(q.x-.5),abs(q.y-.5))<.5){
         // Tilted focal plane. As the camera approaches, the depth of field
         // gets shallow and the ice either side of the focus begins to soften.
@@ -40,7 +42,7 @@ void main(){
         vec3 local=aperture(q,base+2.).rgb;
         vec3 halo=aperture(q,base+4.4).rgb;
         vec3 bloom=max(local-.19,0.)*.12+max(halo-.11,0.)*.081;
-        c+=bloom*opacity;
+        if(!isolate) c+=bloom*opacity;
     }
     float falloff=length((uv-.5)*vec2(1.,.88));
     c*=1.-.68*smoothstep(.23,.77,falloff);

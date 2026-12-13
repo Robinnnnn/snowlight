@@ -4,7 +4,7 @@ precision highp sampler2D;
 in vec2 uv;
 out vec4 color;
 uniform sampler2D solid, history, panorama, age;
-uniform float growth;
+uniform float growth, haze;
 uniform mat3 basis,lastBasis; // crystal -> view
 uniform vec3 light;
 uniform vec2 offset, jitter;
@@ -26,7 +26,9 @@ vec4 readIce(vec2 p){
         float front=(growth*1.035-frozen)*410.;
         float thickness=max(0.,front)+smoothstep(.96,1.,growth)*42.;
         shape.z=max(shape.z,min(-front,3.));
-        shape.xy=min(shape.xy,vec2(2.,1.5)+thickness*vec2(1.,.84));
+        vec2 cut=min(shape.xy,vec2(2.,1.5)+thickness*vec2(1.,.84));
+        float young=1.-smoothstep(.09,.25,growth);
+        shape.xy=mix(cut,shape.xy*(.52+.48*smoothstep(.0,.18,growth)),young);
         shape.w*=smoothstep(2.,16.,thickness);
     }
     return shape;
@@ -154,6 +156,29 @@ vec3 world(vec3 d,vec3 location){
     return c;
 }
 
+// Henyey-Greenstein phase for forward-biased scatter at small defects.
+// The amount of frost and phase asymmetry are artistic parameters. The
+// extinction here represents unresolved impurities, not pure ice absorption.
+float phase(float cosine){
+    const float g=.53;
+    float d=1.+g*g-2.*g*clamp(cosine,-1.,1.);
+    return (1.-g*g)/(4.*PI*d*sqrt(d));
+}
+
+// Estimate optical thickness on the way to the key. Sample in local
+// space at progressively larger intervals to include neighboring ridges.
+float visibility(vec3 point,vec3 axis,float sigma){
+    float span=0., distance=0.;
+    float stepSize=3.;
+    for(int i=0; i<6; ++i){
+        float d=surface(point+axis*(distance+.5*stepSize));
+        span+=stepSize*(1.-smoothstep(-2.,2.,d));
+        distance+=stepSize;
+        stepSize*=1.7;
+    }
+    return exp(-sigma*span);
+}
+
 vec3 trace(vec3 p, vec3 rd, float index){
     vec3 location=basis*p/2048.;
     vec3 n=normalAt(p,1.45);
@@ -162,16 +187,27 @@ vec3 trace(vec3 p, vec3 rd, float index){
     float F=fresnel(-dot(rd,n),1./index,-dot(inner,n));
     vec3 radiance=world(basis*reflect(rd,n),location)*F;
     if(diagnostic==1) return radiance;
-    if(diagnostic==2) radiance=vec3(0.);
+    if(diagnostic==2 || diagnostic==4) radiance=vec3(0.);
     if(diagnostic==3) return .8*(.5+.5*(basis*n));
     float throughput=1.-F;
-    float path=0.;
+    float rough=1.-abs(n.z);
+    vec3 incoming=normalize(transpose(basis)*(light-location*.19));
+    float sigma=haze*(.00085+.0031*rough);
+    float sun=power*visibility(p,incoming,sigma)*1.6;
+    vec3 diffuse=vec3(.16,.3,.51);
+    vec3 scattering=haze*(.003+.052*rough)*(diffuse+tint*sun*max(0.,dot(n,incoming)));
+
     float side=-1.;
 
     for(int i=0; i<5; i++){
         vec3 last=p;
         if(!nextFace(p,inner,side)) break;
-        path+=length(last-p);
+        if(side<0.) {
+            float transmit=exp(-sigma*length(last-p));
+            vec3 source=diffuse+tint*sun*phase(dot(inner,incoming))*3.2;
+            scattering+=throughput*(1.-transmit)*source;
+            throughput*=transmit;
+        }
         float lens=readIce(p.xy).w;
         bool bubble=lens>.08 && abs(lens-abs(p.z))<.8;
         vec3 normal=normalAt(p,bubble?.88:1.36);
@@ -191,12 +227,11 @@ vec3 trace(vec3 p, vec3 rd, float index){
         }
         inner=reflect(inner,normal);
     }
-    // Approximate unresolved rough edges and the paths beyond the bounce cap.
-    float rim=1.-abs(n.z);
-    float scatter=.006+.082*rim+.00056*min(path,95.);
-    vec3 fill=vec3(.18,.34,.5)+tint*power*max(0.,dot(basis*n,light))*.35;
-    radiance+=scatter*fill+throughput*vec3(.073,.16,.28);
-    return radiance;
+    // A weak sky contribution stands in for paths beyond the bounce cap.
+    radiance+=throughput*vec3(.073,.16,.28);
+    if(diagnostic==4) return scattering*6.;
+    if(diagnostic==2) return radiance;
+    return radiance+scattering;
 }
 void main(){
     vec2 pos=(uv-.5+jitter)*field+offset;

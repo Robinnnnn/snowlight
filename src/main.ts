@@ -14,12 +14,13 @@ async function start(gl: GL) {
     loadTexture(gl, '/path.webp', true),
   ])
   const draw = makeScene(gl,sky)
-  const ice = makeIce(gl,sky,solid,1024)
+  const dim = Math.min(innerWidth,innerHeight)*devicePixelRatio
+  const ice = makeIce(gl,sky,solid,dim>=970 && innerWidth>=900 ? 1280 : 1024)
   const view = new Controls(canvas)
   view.lens=view.goal=clamp(+(params.get('z')??0))
   view.paused=params.has('paused')||matchMedia('(prefers-reduced-motion: reduce)').matches
   view.growth=clamp(+(params.get('growth')??1))
-  view.diagnostic=+(params.get('mode')??0)
+  view.diagnostic=Math.round(clamp(Number(params.get('mode')) || 0,0,4))
   const resize = () => {
     const dpr=Math.min(devicePixelRatio,2,Math.sqrt(3500000/(innerWidth*innerHeight)))
     canvas.width = Math.round(innerWidth*dpr)
@@ -67,12 +68,12 @@ async function start(gl: GL) {
     angles[1]+=.22*Math.sin(spin*.41)*focus
     angles[2]+=.15*Math.sin(spin*.25)*focus
     ui.update()
-    const pass={angles,light:sun,tint,strength,diagnostic,field:4096*side/size,offset,growth:view.growth}
+    const pass={angles,light:sun,tint,strength,haze:view.haze,diagnostic,field:4096*side/size,offset,growth:view.growth}
     const frame=JSON.stringify([pass,width,height,side,center,view.fall.time,ice.version])
     if(!captureName && frame===previousFrame && (ice.samples>=24 || reveal===0)) return
     previousFrame=frame
     const texture=reveal>0 ? ice.render(pass) : sky
-    draw(view.fall.time,focus,aim,sun,tint,strength,texture,side,center,reveal,view.fall.dots,orientation(angles).slice(6))
+    draw(view.fall.time,focus,aim,sun,tint,strength,texture,side,center,reveal,view.fall.dots,orientation(angles).slice(6),diagnostic)
     if(captureName) {
       const filename='snowlight-'+captureName+'.png'
       captureName=''

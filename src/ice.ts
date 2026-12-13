@@ -33,6 +33,7 @@ export interface View {
   light: Vec3
   tint: Vec3
   strength: number
+  haze: number
   diagnostic: number
   offset: Vec2
   field: number
@@ -87,7 +88,7 @@ export function makeIce(gl: GL, panorama: WebGLTexture, initial: Awaited<ReturnT
       // the old samples so moving a highlight leaves no luminous trail.
       const reproject=old && changed && motion>0 && motion<.014 &&
         old.growth===view.growth && old.field===view.field && old.diagnostic===view.diagnostic &&
-        old.strength===view.strength && old.tint===view.tint &&
+        old.haze===view.haze && old.strength===view.strength && old.tint===view.tint &&
         old.offset.every((v,i)=>v===view.offset[i]) && old.light.every((v,i)=>v===view.light[i])
       if(changed) count=0
       previous = view
@@ -105,6 +106,7 @@ export function makeIce(gl: GL, panorama: WebGLTexture, initial: Awaited<ReturnT
         gl.uniform3fv(u.light,view.light)
         gl.uniform3fv(u.tint,view.tint)
         gl.uniform1f(u.power,view.strength)
+        gl.uniform1f(u.haze,view.haze)
         gl.uniform1i(u.diagnostic,view.diagnostic)
         gl.uniformMatrix3fv(u.basis,false,orientation(view.angles))
         gl.uniform1f(u.field,view.field)

@@ -16,6 +16,7 @@ export class Controls {
   angle=2.49
   elevation=-.75
   strength=1
+  haze=1
   tint:Vec3=[1,.55,.24]
   diagnostic=0
   paused=false
@@ -27,9 +28,10 @@ export class Controls {
   stopTravel(){
     this.trip=undefined
     this.goal=this.lens
+    this.dest=[...this.pan]
   }
   tool:Tool='rotate'
-  private trip?: {from:number,to:number,elapsed:number,duration:number}
+  private trip?: {from:number,to:number,elapsed:number,duration:number,pan:Vec2}
   private pointers=new Map<number,Vec2>()
   private start:Vec2=[0,0]
   private dragged=false
@@ -76,8 +78,15 @@ export class Controls {
 
   fly(z:number,anchor?:Vec2,duration=1.95){
     this.setLens(z,anchor)
+    if(z>WHOLE && anchor){
+      // A tap centers the selected feature. Wheel and pinch retain the
+      // point under the cursor instead.
+      const unit=innerHeight/this.unit/magnification(this.lens)
+      this.dest=[this.pan[0]-anchor[0]*unit,this.pan[1]-anchor[1]*unit]
+      this.limitPan()
+    }
     if(!this.reduce) {
-      this.trip={from:this.lens,to:this.goal,elapsed:0,duration:duration*Math.min(1,.32+Math.abs(this.lens-z))}
+      this.trip={from:this.lens,to:this.goal,elapsed:0,pan:[...this.pan],duration:duration*Math.min(1,.32+Math.abs(this.lens-z))}
     }
   }
 
@@ -89,10 +98,12 @@ export class Controls {
     this.finishGrowth()
     this.spin=0
     this.angles=[...neutral]
-    this.pan=this.dest=[0,0]
+    this.pan=[0,0]
+    this.dest=[0,0]
     this.angle=2.49
     this.elevation=-.75
     this.strength=1
+    this.haze=1
     this.tint=[1,.55,.24]
     this.diagnostic=0
     this.tool='rotate'
@@ -108,6 +119,18 @@ export class Controls {
     this.setLens(this.goal+clamp(amount,-.18,.18),this.point(e))
   }
 
+  private aim(p:Vec2){
+    const near=smooth(.03,.49,this.lens)
+    // Project the pointer onto the light dome. At high magnification
+    // dragging beyond the rim brings the lamp in front of the specimen.
+    const u=p[0]/.58
+    const v=(Math.max(-.02,p[1])-.038)/.42
+    const ring=distance(p,[0,0])*innerHeight/this.unit
+    this.angle=Math.atan2(v*(1-near)+p[1]*near,u*(1-near)+p[0]*near)
+    const back=-Math.acos(clamp(Math.hypot(u,v),.025,.97))
+    this.elevation=back*(1-near)+clamp(ring*2.85-1.55,-1.53,1.46)*near
+  }
+
   private down=(e:PointerEvent)=>{
     this.canvas.setPointerCapture(e.pointerId)
     if(this.lens>.48) this.hold=true
@@ -115,6 +138,10 @@ export class Controls {
     this.start=this.point(e)
     this.pointers.set(e.pointerId,this.start)
     this.dragged=this.pointers.size>1
+    if(!this.dragged && (this.tool==='light'||e.shiftKey||e.button===2)) {
+      this.aim(this.start)
+      this.dragged=true
+    }
   }
 
   private move=(e:PointerEvent)=>{
@@ -126,6 +153,8 @@ export class Controls {
     this.dragged=true
     if(this.pointers.size===2) {
       const other=[...this.pointers.entries()].find(([id])=>id!==e.pointerId)![1]
+      const twist=Math.atan2(p[1]-other[1],p[0]-other[0])-Math.atan2(old[1]-other[1],old[0]-other[0])
+      this.angles[2]+=twist
       const delta=Math.log2(Math.max(.001,distance(p,other))/Math.max(.001,distance(old,other)))/9.7
       this.setLens(this.goal+delta,mid(p,other))
       this.translate((p[0]-old[0])*.5,(p[1]-old[1])*.5)
@@ -133,8 +162,7 @@ export class Controls {
     }
     const dx=p[0]-old[0],dy=p[1]-old[1]
     if(this.tool==='light'||e.shiftKey||e.buttons===2){
-      this.angle+=dx*5.3
-      this.elevation=clamp(this.elevation+dy*4.1,-1.35,1.35)
+      this.aim(p)
     } else if(this.tool==='pan'||e.altKey||e.buttons===4){
       this.translate(dx,dy)
     } else {
@@ -153,10 +181,7 @@ export class Controls {
     this.pointers.delete(e.pointerId)
     if(this.dragged || e.button!==0) return
     const p=this.point(e)
-    if(this.tool==='light'){
-      this.angle=Math.atan2(p[1],p[0])
-      this.elevation=clamp((distance(p,[0,0])-.35)*4.,-1.3,1.3)
-    } else if(this.lens<.58) this.fly(WHOLE,p,3.1)
+    if(this.lens<.58) this.fly(WHOLE,p,3.1)
     else if(this.lens<.81) this.fly(.94,p,1.25)
     else this.fly(WHOLE,undefined,1.25)
   }
@@ -165,12 +190,14 @@ export class Controls {
     if(this.trip) {
       const trip=this.trip
       trip.elapsed+=dt
-      this.lens=trip.from+(trip.to-trip.from)*smooth(0,trip.duration,trip.elapsed)
+      const fraction=smooth(0,trip.duration,trip.elapsed)
+      this.lens=trip.from+(trip.to-trip.from)*fraction
+      for(const i of [0,1]) this.pan[i]=trip.pan[i]+(this.dest[i]-trip.pan[i])*fraction
       if(trip.elapsed>=trip.duration) this.trip=undefined
     } else {
       this.lens=this.reduce ? this.goal : damp(this.lens,this.goal,13,dt)
     }
-    for(const i of [0,1]) this.pan[i]=damp(this.pan[i],this.dest[i],15,dt)
+    if(!this.trip) for(const i of [0,1]) this.pan[i]=this.reduce ? this.dest[i] : damp(this.pan[i],this.dest[i],15,dt)
     if(this.growing){
       this.growth=Math.min(1,this.growth+dt/9.5)
       if(this.growth>=1) this.growing=false

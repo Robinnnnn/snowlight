@@ -68,13 +68,17 @@
       <input id="power" type="range" min="0" max="250" value="100">
       <label for="color">Light color</label>
       <input id="color" type="range" min="0" max="100" value="18" aria-label="Light color, warm to cool">
+      <label for="haze">Frost <output id="hazeVal"></output></label>
+      <input id="haze" type="range" min="0" max="400" value="100">
       <label for="pass">View</label>
       <select id="pass">
         <option value="0">Full light</option>
         <option value="1">Reflection</option>
         <option value="2">Transmission</option>
+        <option value="4">Scattering · 6×</option>
         <option value="3">Surface normals</option>
       </select>
+      <p id="explain" class="note"></p>
       <button id="reset" data-icon="reset">Reset view &amp; light</button>
     </section>
     <dialog id="guide" class="sheet" aria-labelledby="guideTitle">
