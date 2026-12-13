@@ -14,6 +14,7 @@ const symbols:Record<string,string> = {
   pan:'<path d="M3 12h18M12 3v18M6 9l-3 3 3 3m12-6 3 3-3 3M9 6l3-3 3 3m-6 12 3 3 3-3"/>',
   tune:'<path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="2.6"/><circle cx="15" cy="17" r="2.6"/>',
   close:'<path d="m6 6 12 12M6 18 18 6"/>',
+  vary:'<path d="M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2c2.1 0 3.9-1.6 5.3-3.4m3.4-5.2C15.1 7.6 16.9 6 19 6h2m-3-3 3 3-3 3"/>',
   reset:'<path d="M4 10a8 8 0 1 1 .9 6M4 5v5h5"/>',
   done:'<path d="m4 13 5 5L20 6"/>',
 }

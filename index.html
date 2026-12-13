@@ -80,7 +80,10 @@
         <option value="3">Surface normals</option>
       </select>
       <p id="explain" class="note"></p>
-      <button id="reset" data-icon="reset">Reset view &amp; light</button>
+      <div class="row actions">
+        <button id="vary" data-icon="vary" title="Change the imperfections while keeping this crystal form" aria-keyshortcuts="V">New variation</button>
+        <button id="reset" title="Reset view and light" aria-label="Reset view and light" data-icon="reset">Reset view</button>
+      </div>
     </section>
     <dialog id="guide" class="sheet" aria-labelledby="guideTitle">
       <div class="heading"><h2 id="guideTitle">Exploring Snowlight</h2><button aria-label="Close guide" data-close data-icon="close"></button></div>
@@ -90,6 +93,7 @@
         <dt>Rotate</dt><dd>Drag or use the arrow keys</dd>
         <dt>Move light</dt><dd>Choose Light, or hold Shift and drag</dd>
         <dt>Pan in detail</dt><dd>Choose Pan, or drag with two fingers</dd>
+        <dt>Vary the arms</dt><dd>Open Optics and choose New variation, or press V</dd>
         <dt>Freeze motion</dt><dd>Space</dd>
         <dt>Hide controls</dt><dd>H</dd>
       </dl>

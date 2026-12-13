@@ -83,8 +83,9 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;background:white;bord
 #color::-webkit-slider-runnable-track{background:linear-gradient(to right,#ffa257,#fffcf5,#78c6ff)}
 #color::-moz-range-track{background:linear-gradient(to right,#ffa257,#fffcf5,#78c6ff)}
 select{width:100%;border:1px solid #fff3;border-radius:8px;background:#1c2937;padding:9px 8px;margin:5px 0 13px}
-#reset{padding:0;margin:0 auto -5px;display:flex;font-size:12px}
-#reset svg{width:16px}
+#settings .actions{margin:4px -9px -10px;justify-content:space-around}
+.actions button{padding:0 7px;font-size:12px}
+.actions svg{width:16px}
 #guide{width:min(412px,92vw);max-height:90dvh;padding:26px}
 #guide::backdrop{background:#020b174f;backdrop-filter:blur(4px)}
 #guide p,.note{line-height:1.65;color:#d6dfec}
@@ -167,4 +168,21 @@ dd{color:#ccd6e3}
 @media(max-width:355px){
   header button{min-width:32px;padding:0 6px}
   h1{font-size:26px}
+}
+/* Keep the centre clear while comparing variations in portrait. */
+@media(max-width:740px) and (min-height:511px){
+  #settings{
+    top:calc(var(--top) + 53px);bottom:auto;right:auto;left:50%;transform:translateX(-50%);
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:15px;
+    width:min(410px,calc(100vw - 24px));padding:13px 16px 6px
+  }
+  #settings .heading{grid-column:1/-1;margin-bottom:7px}
+  #settings h2{font-size:23px}
+  #settings label{grid-row:2;display:block;font-size:11px;margin:0;white-space:nowrap}
+  #settings output{display:block;font-size:10px;color:#afc6d7}
+  #settings input{grid-row:3;height:27px}
+  #settings label[for=pass]{position:absolute;clip-path:inset(50%)}
+  #settings select{grid-column:1/-1;margin:4px 0 0;padding:6px;min-height:30px}
+  #settings #explain{display:none}
+  #settings .actions{grid-column:1/-1;margin:0 -6px -2px}
 }

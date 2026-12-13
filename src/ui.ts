@@ -16,7 +16,7 @@ export function setupUI(
   const zoom=input('lens'), settings=byId('settings'), hud=byId('hud')
   const play=button('play'), guide=byId<HTMLDialogElement>('guide')
   const help=button('help'), screen=button('screen'), tune=button('tune')
-  const haze=input('haze')
+  const haze=input('haze'), vary=button('vary')
   const color=input('color'), power=input('power'), pass=byId<HTMLSelectElement>('pass')
   const hint=byId('hint'), link=button('link')
   let renderedAngles=view.angles
@@ -85,21 +85,30 @@ export function setupUI(
     busy=true
     closeGrowth()
     const i=(index+direction+crystals.length)%crystals.length
+    // A variation changes only the seed. Keep the current framing and
+    // illumination, so even a subtle difference at one tip is visible.
+    const seed=direction===0 ? newSeed() : seeds[i]
     const prev=button('prev'),next=button('next')
-    prev.disabled=next.disabled=true
+    prev.disabled=next.disabled=vary.disabled=true
     try {
-      if(await change(i,seeds[i])){
-        view.selected={family:i,seed:seeds[i]}
+      if(await change(i,seed)){
+        seeds[i]=seed
+        view.selected={family:i,seed}
         index=i
         if(view.lens>.012) view.fall.replaceTracked(view.selected)
         syncSpecimen()
-        view.fly(WHOLE,undefined,1.05,true)
+        if(direction) view.fly(WHOLE,undefined,1.05,true)
+        else {
+          view.hold=true
+          vary.innerHTML=icon('done')+'New variation'
+          window.setTimeout(()=>{vary.innerHTML=icon('vary')+'New variation'},850)
+        }
       }
     } catch(e) {
       console.error(e)
       say('Could not load that crystal. Try again.')
     } finally {
-      prev.disabled=next.disabled=busy=false
+      prev.disabled=next.disabled=vary.disabled=busy=false
     }
   }
   const closeGrowth=()=>{
@@ -186,6 +195,7 @@ export function setupUI(
     if(view.lens<=.045 && last>.045 && view.tool!=='rotate') view.tool='rotate'
     if((last<=.045)!==(view.lens<=.045)) syncSpecimen()
     last=view.lens
+    vary.hidden=last<.62
     link.hidden=location.protocol==='file:' || last<.62
     hint.classList.toggle('macro',last>.56)
     const pan=document.querySelector<HTMLButtonElement>('[data-tool="pan"]')!
@@ -206,6 +216,7 @@ export function setupUI(
   for(const [id,z] of stops) button(id).onclick=()=>{ if(z>WHOLE) view.hold=true; view.fly(z) }
   button('next').onclick=()=>choose(1)
   button('prev').onclick=()=>choose(-1)
+  vary.onclick=()=>choose(0)
   button('capture').onclick=()=>{
     capture(view.lens<=.045?'snowfall':crystals[index].id+'-'+view.selected.seed)
     button('capture').innerHTML=icon('done')
@@ -294,6 +305,7 @@ export function setupUI(
     const k=e.key.toLowerCase()
     if(k==='h') hud.classList.toggle('clean')
     else if(k===' ' && !(e.target instanceof HTMLButtonElement)) {e.preventDefault();toggleMotion()}
+    else if(k==='v'&&!vary.hidden&&!e.repeat) choose(0)
     else if(k==='r') reset()
     else if(k==='q'||k==='e') {view.angles[2]+=k==='q'?.075:-.075;view.hold=true}
     else if(k==='l'){view.tool=view.tool==='light'?'rotate':'light';updateTool()}
