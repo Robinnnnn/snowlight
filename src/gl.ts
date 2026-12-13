@@ -45,7 +45,7 @@ function texture(gl: GL, mips: boolean, repeat = false) {
 }
 
 export async function loadTexture(gl: GL, url: string, panorama = false) {
-  const response = await fetch(url)
+  const response = await fetch(document.getElementById(url)?.textContent || url)
   if (!response.ok) throw new Error('Could not load ' + url)
   const image = await createImageBitmap(await response.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })
   const t = texture(gl, panorama, panorama)

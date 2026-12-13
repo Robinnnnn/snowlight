@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5481 --strictPort",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview --host 127.0.0.1 --port 5482 --strictPort"
+    "preview": "vite preview --host 127.0.0.1 --port 5482 --strictPort",
+    "standalone": "npm run build && node tools/standalone.mjs",
+    "bake": "./tools/bake.sh"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
