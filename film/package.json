@@ -1,0 +1,23 @@
+{
+  "name": "snowlight-film",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "capture": "node capture.mjs",
+    "compose": "node compose.mjs",
+    "typecheck": "tsc -p .",
+    "score": "python3 -B sound/score.py",
+    "encode": "node encode.mjs",
+    "render": "npm run typecheck && npm run capture && npm run score && npm run compose && npm run encode",
+    "clean-cut": "node compose.mjs --clean && node encode.mjs --clean"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.549",
+    "@remotion/renderer": "4.0.549",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.549"
+  }
+}

@@ -1,0 +1,65 @@
+import {bundle} from '@remotion/bundler'
+import {renderFrames,selectComposition} from '@remotion/renderer'
+import {copyFileSync,existsSync,mkdirSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
+import {fileURLToPath} from 'node:url'
+import {resolve} from 'node:path'
+import assert from 'node:assert/strict'
+import {catches,detail,fps,length,overlap,subjects} from './take.mjs'
+
+const film=fileURLToPath(new URL('./',import.meta.url))
+const root=resolve(film,'..')
+const draft=process.argv.includes('--draft')
+const clean=process.argv.includes('--clean')
+const sample=process.argv.includes('--sample')
+const takePath=resolve(root,'.tmp/social',draft?'draft':'full')
+const output=takePath+(clean?'-clean':'-edit')+(sample?'-proof':'')
+const take=JSON.parse(readFileSync(resolve(takePath,'take.json'),'utf8'))
+const {width,height,frames,logs}=take
+assert.equal(frames.length,length+overlap)
+assert.equal(width,draft?648:1080)
+assert.equal(height,width*5/4)
+assert.equal(frames[detail[1]].z,940)
+for(const [i,[tap]] of catches.entries()){
+  const {targets,pointer}=frames[tap]
+  assert.deepEqual(targets[i],[pointer.x,pointer.y])
+  assert.equal(logs[i].seed,subjects[i].seed)
+  assert.equal(logs[i].frame,tap)
+}
+for(let i=0;i<overlap;i++){
+  assert.deepEqual(frames[i].pointer,frames[i+length].pointer)
+  assert.equal(frames[i].z,frames[i+length].z)
+}
+const assets=[
+  ['public/mark.svg','mark.svg'],
+  ['node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2','serif.woff2'],
+  ['node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2','inter.woff2'],
+]
+for(const [from,to] of assets) copyFileSync(resolve(root,from),resolve(takePath,to))
+mkdirSync(output,{recursive:true})
+const chrome='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+const browserExecutable=process.env.CHROME_PATH || (existsSync(chrome)?chrome:undefined)
+const serveUrl=await bundle({
+  entryPoint:resolve(film,'Walkthrough.tsx'),rootDir:film,publicDir:takePath,symlinkPublicDir:true,
+})
+const inputProps={...take,clean}
+const options={serveUrl,browserExecutable,inputProps}
+const proofs=[0,16,43,67,82,96,102,108,136,154,185,207,231,257,305,315,334,360,381,401,430,
+  489,504,553,568,576,585,616,636,655,671,691,707,719]
+try{
+  const composition=await selectComposition({...options,id:'Snowlight'})
+  assert.equal(composition.fps,fps)
+  assert.equal(composition.durationInFrames,length)
+  const start=Date.now()
+  await renderFrames({
+    ...options,composition,frames:sample?proofs:undefined,
+    imageFormat:'png',outputDir:null,scale:width/composition.width,concurrency:4,
+    onFrameBuffer:(buffer,f)=>writeFileSync(resolve(output,f+'.png'),buffer),
+    onStart:()=>console.log('Rendering to',output),
+    onFrameUpdate:(count)=>{
+      if(count%60===0)console.log(count,'frames in',((Date.now()-start)/1000).toFixed(1)+'s')
+    },
+  })
+  console.log('Rendered',sample?proofs.length:length,'frames')
+}finally{
+  rmSync(serveUrl,{recursive:true,force:true})
+}
