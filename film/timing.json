@@ -1,0 +1,12 @@
+{
+  "fps": 30,
+  "duration": 24,
+  "pullbacks": [[1.20,2.40],[8.30,9.50],[14.80,15.90]],
+  "catches": [
+    {"tap": 3.40, "reveal": 5.10, "name": "Stellar plate"},
+    {"tap": 10.50, "reveal": 12.00, "name": "Stellar dendrite"},
+    {"tap": 16.80, "reveal": 18.50, "name": "Fernlike dendrite"}
+  ],
+  "light": [[5.60,8.20],[12.30,14.60],[19.97,22.27],[23.27,25.17]],
+  "detail": {"tap": 19.20, "in": 19.93, "out": 22.37, "back": 23.10}
+}
