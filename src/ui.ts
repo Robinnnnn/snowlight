@@ -1,6 +1,6 @@
 import { crystals } from './ice'
 import { icon } from './icons'
-import { WHOLE } from './motion'
+import { WHOLE, newSeed, pose } from './motion'
 import type { Controls, Tool } from './controls'
 
 const byId = <T extends HTMLElement=HTMLElement>(id:string) => document.getElementById(id)! as T
@@ -35,27 +35,47 @@ export function setupUI(
     play.innerHTML=icon(still?'play':'pause')
     tag(play,still?'Resume motion':'Pause motion')
   }
+  let catchId=0
+  const seeds=crystals.map(()=>newSeed())
+  seeds[index]=view.selected.seed
   const syncSpecimen=()=>{
+    const wide=view.lens<=.045
     grow.hidden=!crystals[index].age
+    if(wide){
+      byId('name').textContent='Falling snow'
+      byId('meta').textContent=crystals.length+' crystal forms'
+      return
+    }
     byId('name').textContent=crystals[index].name
     byId('meta').textContent=`${String(index+1).padStart(2,'0')} / ${String(crystals.length).padStart(2,'0')}    ·    ${crystals[index].mm} mm`
   }
   view.onCatch=async (family,seed,roll)=>{
-    if(busy) return
+    const id=++catchId
+    const waiting=window.setTimeout(()=>{if(id===catchId) say('Focusing on the crystal…',12000)},450)
     closeGrowth()
     view.pending=true
     try {
       if(await change(family,seed)){
+        if(id!==catchId) return
         index=family
+        seeds[index]=seed
+        view.selected={family,seed}
         view.spin=0
-        view.angles=[.14*Math.cos(seed),.23*Math.sin(seed),roll]
+        view.angles=pose(seed,roll)
         syncSpecimen()
       }
     }catch(error){
-      console.error(error)
-      say('Could not load that crystal. Try again.')
+      if(id===catchId){
+        console.error(error)
+        view.fly(0)
+        say('Could not load that crystal. Try again.')
+      }
     }finally{
-      view.pending=false
+      window.clearTimeout(waiting)
+      if(id===catchId){
+        view.pending=false
+        if(hint.textContent==='Focusing on the crystal…') hint.style.opacity='0'
+      }
     }
   }
   const choose=async (direction:number)=>{
@@ -66,10 +86,12 @@ export function setupUI(
     const prev=button('prev'),next=button('next')
     prev.disabled=next.disabled=true
     try {
-      if(await change(i)){
+      if(await change(i,seeds[i])){
+        view.selected={family:i,seed:seeds[i]}
         index=i
+        if(view.lens>.012) view.fall.replaceTracked(view.selected)
         syncSpecimen()
-        view.fly(WHOLE,undefined,1.05)
+        view.fly(WHOLE,undefined,1.05,true)
       }
     } catch(e) {
       console.error(e)
@@ -106,7 +128,7 @@ export function setupUI(
     if(!history.hidden) return closeGrowth()
     panel(false)
     grow.setAttribute('aria-expanded','true')
-    if(view.lens<.58 || view.lens>.8) view.fly(WHOLE,undefined,1.1)
+    if(view.lens<.58 || view.lens>.8) view.fly(WHOLE,undefined,1.1,true)
     history.hidden=false
     view.hold=true
     view.growth=.03
@@ -159,6 +181,8 @@ export function setupUI(
   const onZoom=()=>{
     if(last===view.lens) return
     if(!history.hidden && view.goal<.4) closeGrowth()
+    if(view.lens<=.045 && last>.045 && view.tool!=='rotate') view.tool='rotate'
+    if((last<=.045)!==(view.lens<=.045)) syncSpecimen()
     last=view.lens
     hint.classList.toggle('macro',last>.56)
     const pan=document.querySelector<HTMLButtonElement>('[data-tool="pan"]')!
@@ -180,7 +204,7 @@ export function setupUI(
   button('next').onclick=()=>choose(1)
   button('prev').onclick=()=>choose(-1)
   button('capture').onclick=()=>{
-    capture(crystals[index].id)
+    capture(view.lens<=.045?'snowfall':crystals[index].id+'-'+view.selected.seed)
     button('capture').innerHTML=icon('done')
     window.setTimeout(()=>{button('capture').innerHTML=icon('camera')},1300)
   }

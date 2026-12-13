@@ -1,4 +1,4 @@
-import { clamp, damp, magnification, smooth, WHOLE, Fall } from './motion'
+import { clamp, damp, magnification, smooth, WHOLE, Fall, type Identity } from './motion'
 import type {Vec2,Vec3} from './ice'
 
 export type Tool = 'rotate'|'light'|'pan'
@@ -9,6 +9,8 @@ const mid=(a:Vec2,b:Vec2):Vec2=>[(a[0]+b[0])/2,(a[1]+b[1])/2]
 export class Controls {
   fall = new Fall()
   pending=false
+  selected:Identity={family:0,seed:0}
+  private touchTarget?:number
   onCatch?:(family:number,seed:number,roll:number)=>void
   lens = 0
   goal = 0
@@ -53,19 +55,18 @@ export class Controls {
     canvas.addEventListener('pointerup', this.up)
     canvas.addEventListener('lostpointercapture',e=>this.pointers.delete(e.pointerId))
     canvas.addEventListener('contextmenu',e=>e.preventDefault())
-    this.fall.pick([0,.2])
   }
 
   private point(e: MouseEvent):Vec2 {
     return [(e.clientX-innerWidth*.5)/innerHeight,(innerHeight*.5-e.clientY)/innerHeight]
   }
 
-  setLens(z:number, anchor?:Vec2) {
+  setLens(z:number, anchor?:Vec2, keep=false) {
     this.trip=undefined
     z=clamp(z)
     if(this.lens<=.012 && this.goal<=.012 && z>0){
-      const flake=this.fall.pick(anchor??[0,.08])
-      if(anchor) this.onCatch?.(flake.family,flake.seed,flake.phase)
+      const flake=this.fall.pick(anchor??[0,.08],keep?this.selected:undefined,anchor?this.touchTarget:undefined)
+      if(!keep) this.onCatch?.(flake.family,flake.seed,flake.phase)
     }
     if(z>WHOLE && anchor) {
       const delta=innerHeight/this.unit*(1/magnification(z)-1/magnification(Math.max(WHOLE,this.goal)))
@@ -81,8 +82,8 @@ export class Controls {
     if(length>limit) this.dest=[this.dest[0]*limit/length,this.dest[1]*limit/length]
   }
 
-  fly(z:number,anchor?:Vec2,duration=1.95){
-    this.setLens(z,anchor)
+  fly(z:number,anchor?:Vec2,duration=1.95,keep=false){
+    this.setLens(z,anchor,keep)
     if(z>WHOLE && anchor){
       // A tap centers the selected feature. Wheel and pinch retain the
       // point under the cursor instead.
@@ -112,7 +113,7 @@ export class Controls {
     this.tint=[1,.55,.24]
     this.diagnostic=0
     this.tool='rotate'
-    this.fly(WHOLE)
+    this.fly(WHOLE,undefined,1.95,true)
   }
 
   private wheel=(e:WheelEvent)=>{
@@ -141,6 +142,8 @@ export class Controls {
     if(this.lens>.48) this.hold=true
     if(this.trip) this.stopTravel()
     this.start=this.point(e)
+    // Pick on contact. A flake can move a whole diameter before touch-up.
+    this.touchTarget=this.lens<=.012 && !this.pointers.size ? this.fall.nearest(this.start) : undefined
     this.pointers.set(e.pointerId,this.start)
     this.dragged=this.pointers.size>1
     if(!this.dragged && (this.tool==='light'||e.shiftKey||e.button===2)) {
@@ -184,16 +187,17 @@ export class Controls {
 
   private up=(e:PointerEvent)=>{
     this.pointers.delete(e.pointerId)
-    if(this.dragged || e.button!==0) return
+    if(this.dragged || e.button!==0) {this.touchTarget=undefined;return}
     const p=this.point(e)
     if(this.lens<.58) this.fly(WHOLE,p,3.1)
     else if(this.lens<.81) this.fly(.94,p,1.25)
     else this.fly(WHOLE,undefined,1.25)
+    this.touchTarget=undefined
   }
 
   step(dt:number) {
     if(this.pending && this.goal>.012){
-      return this.fall.follow(this.lens,0)
+      return this.fall.follow(this.lens,this.paused?0:dt*.28,this.angles)
     }
     if(this.trip) {
       const trip=this.trip
@@ -212,6 +216,6 @@ export class Controls {
     }
     if(this.lens<.38) this.hold=false
     if(!this.still && !this.moving && this.lens>=.6) this.spin+=dt
-    return this.fall.follow(this.lens,this.paused ? 0 : dt)
+    return this.fall.follow(this.lens,this.paused ? 0 : dt,this.angles)
   }
 }

@@ -23,6 +23,13 @@ void main(){
     if(max(abs(p.x),abs(p.y))>.5 || cut>0.) mask=0.;
     float blur=smoothstep(.09,.6,size.y/max(.1,size.x));
     float disk=1.-smoothstep(.04,.5,length(screen));
-    float alpha=mix(sqrt(mask)*.93+.12*disk,disk,blur);
+    // Dense plates transmit most of the sky. Let their ridges, edges and
+    // thinner branches pick up more light than a broad, flat basal face.
+    float rim=clamp(fwidth(mask)*1.7,0.,1.);
+    vec2 q=abs(p);
+    float ridge=min(q.y,abs(.8660254*q.x-.5*q.y));
+    float line=1.-smoothstep(.0,.016+1./max(2.,size.x),ridge);
+    float light=.17+.54*rim+.26*line;
+    float alpha=mix(pow(mask,.72)*light+.044*disk,disk,blur);
     color=vec4(glow*alpha,0.);
 }

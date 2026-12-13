@@ -65,7 +65,7 @@ export async function loadIce(gl:GL, index:number, seed=0){
     gl.deleteTexture(solid.value)
     throw clock.reason
   }
-  return {solid:solid.value,age:clock.value}
+  return {solid:solid.value,age:clock.value,index,seed}
 }
 
 export function makeIce(gl: GL, panorama: WebGLTexture, initial: Awaited<ReturnType<typeof loadIce>>, dim: number) {
@@ -84,6 +84,7 @@ export function makeIce(gl: GL, panorama: WebGLTexture, initial: Awaited<ReturnT
   return {
     async change(index: number,seed=0) {
       const id = ++request
+      if(index===current.index && seed===current.seed) return true
       const replacement = await loadIce(gl,index,seed)
       if (id !== request) {
         release(replacement)

@@ -1,16 +1,27 @@
 import { loadTexture, type GL } from './gl'
 import { crystals, orientation, makeIce, loadIce, type Vec3, type Vec2 } from './ice'
 import { makeScene } from './scene'
-import { magnification, smooth, clamp } from './motion'
+import { magnification, smooth, clamp, newSeed } from './motion'
 import { Controls } from './controls'
 import { setupUI } from './ui'
 
 async function start(gl: GL) {
   const canvas = gl.canvas as HTMLCanvasElement
   const params = new URLSearchParams(location.search)
-  const index = Math.max(0,crystals.findIndex(v=>v.id===params.get('id')))
+  const view = new Controls(canvas)
+  const showField=!params.has('id') && !Number(params.get('z'))
+  // Open with a random compact simulation. A single sector is a few
+  // hundred kilobytes and includes the freezing times for the replay.
+  const opening=crystals.filter(c=>c.id.startsWith('form-'))
+  const id=showField ? opening[Math.floor(Math.random()*opening.length)].id : params.get('id')
+  const index = Math.max(0,crystals.findIndex(v=>v.id===id))
+  const seed=showField ? newSeed() : Math.floor(clamp(Number(params.get('seed'))||0,0,16777215))
+  const introStart=3.25
+  view.selected={family:index,seed}
+  const openingPose=view.fall.prepare(view.selected,introStart)
+  if(!params.has('z')) view.angles=openingPose
   const [solid, sky, shapes, forms] = await Promise.all([
-    loadIce(gl,index,Math.floor(clamp(Number(params.get('seed'))||0,0,16777215))),
+    loadIce(gl,index,seed),
     loadTexture(gl, '/path.webp', true),
     loadTexture(gl, '/ice/shapes.png', true),
     loadTexture(gl, '/variety/thumbs.png', true),
@@ -18,10 +29,10 @@ async function start(gl: GL) {
   const draw = makeScene(gl,sky,shapes,forms)
   const dim = Math.min(innerWidth,innerHeight)*devicePixelRatio
   const ice = makeIce(gl,sky,solid,dim>=970 && innerWidth>=900 ? 1280 : 1024)
-  const view = new Controls(canvas)
-  view.lens=view.goal=clamp(+(params.get('z')??0))
+  view.lens=view.goal=clamp(Number(params.get('z'))||0)
   view.paused=params.has('paused')||matchMedia('(prefers-reduced-motion: reduce)').matches
-  view.growth=clamp(+(params.get('growth')??1))
+  const growth=Number(params.get('growth')??1)
+  view.growth=Number.isFinite(growth)?clamp(growth):1
   view.diagnostic=Math.round(clamp(Number(params.get('mode')) || 0,0,4))
   const resize = () => {
     const dpr=Math.min(devicePixelRatio,2,Math.sqrt(3500000/(innerWidth*innerHeight)))
@@ -44,9 +55,9 @@ async function start(gl: GL) {
     prev=now
     if(intro && !view.paused){
       introTime+=dt
-      if(introTime>2.15){
+      if(introTime>introStart){
         intro=false
-        view.fly(.7,[0,.2],4.15)
+        view.fly(.7,undefined,4.15,true)
       }
     }
     const {turn,aim,drift,reveal,diameter}=view.step(dt)

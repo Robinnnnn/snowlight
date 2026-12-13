@@ -24,8 +24,8 @@ void main(){
     glow=(vec3(.85,.94,1.)+lit*tint*2.)*brightness;
     model=identity;
     size=vec2(diameter,blur);
-    float x=.75*sin(a+time*1.4)+.14*cos(identity.y);
-    float y=.72*cos(a+time*1.73)+.23*sin(identity.y);
+    float x=.75*sin(a+time*1.4)+.14*cos(mod(identity.y,256.));
+    float y=.72*cos(a+time*1.73)+.23*sin(mod(identity.y,256.));
     float z=a+.65*sin(time*.76+a);
     projection=inverse(mat2(cos(y),0.,sin(x)*sin(y),cos(x))*mat2(cos(z),sin(z),-sin(z),cos(z)));
     gl_Position=vec4(p*2.*resolution.y/resolution,0.,1.);
