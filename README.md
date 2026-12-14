@@ -6,9 +6,9 @@ In [Snowlight](https://snowlight.salmas.kim/), tap a snowflake in a moving fores
 
 ## Try it
 
-Run `npm ci` and `npm run dev`, then open [the local app](http://127.0.0.1:5481/). Use a browser with hardware-accelerated WebGL 2. The prepared crystals are included.
+The opening follows a random crystal after a few seconds. [Start in the forest](https://snowlight.salmas.kim/?z=0) to choose your own. Tap a falling flake, then tap a branch to see its ridges. Tap again to pull back.
 
-The opening follows a random crystal after a few seconds. [Start in the forest](http://127.0.0.1:5481/?z=0) to choose your own at any time. In the wide view, tap a large flake. Tap a branch to centre it under the lens and tap again to pull back.
+For local development, run `npm ci` and `npm run dev`, then open [the local app](http://127.0.0.1:5481/). Use a browser with hardware-accelerated WebGL 2. The prepared crystals are included.
 
 | Action | Control |
 | --- | --- |
@@ -27,7 +27,7 @@ The opening follows a random crystal after a few seconds. [Start in the forest](
 
 ![One base crystal on the left, with two variations in branch length and width beside it](docs/variations.jpg)
 
-Open the [base form](http://127.0.0.1:5481/?id=form-5&z=.7&paused), [uneven arms](http://127.0.0.1:5481/?id=form-5&z=.7&seed=8&paused) and [a second variation](http://127.0.0.1:5481/?id=form-5&z=.7&seed=30&paused). The viewing angle and lamp stay fixed. Compare the reach and spacing of the branches on the right. The tips keep their facets even when one arm is shorter.
+Open the [base form](https://snowlight.salmas.kim/?id=form-5&z=.7&paused), [uneven arms](https://snowlight.salmas.kim/?id=form-5&seed=8&z=.7&paused) and [a second variation](https://snowlight.salmas.kim/?id=form-5&seed=30&z=.7&paused). The viewing angle and lamp stay fixed. Compare the reach and spacing of the branches on the right. The tips keep their facets even when one arm is shorter.
 
 [See all 53 forms in gallery order](docs/crystals.jpg). The number at the lower left identifies a base form. Each foreground flake also has an individual seed.
 
@@ -65,3 +65,19 @@ Snowlight’s original code, documentation and generated crystal maps use the [B
 The [forest panorama](https://polyhaven.com/a/snowy_forest_path_01) and [film sound effects](film/sound/README.md) are CC0. Piazzolla and Ysabeau Office use the SIL Open Font License 1.1. Keep the [font notices](public/credits.txt) with the fonts when redistributing them.
 
 Dependencies retain their own licenses. The optional film renderer uses [Remotion](https://www.remotion.dev/docs/license).
+
+## Inspiration and references
+
+In [Lovis Odin’s Cloud Lab](https://cloud-lab-lovis.vercel.app/), you can move the sun behind a cloud and watch its edges light up. I wanted to try that with a single snowflake. Cloud Lab’s [rendering passes](https://github.com/lovisdotio/cloud-lab/blob/main/engine/README.md#inspect-the-data) inspired the separate views of reflection, transmission and scattering in Snowlight’s Optics panel.
+
+I track creative coding experiments in [Agentic Inspo](https://github.com/Robinnnnn/agentic-inspo), my open-source field notebook. The [original notes](https://github.com/Robinnnnn/agentic-inspo/blob/main/2026/2026-12-12-astra-6.3.md#the-thread-that-started-the-collection) also cover two other influences.
+
+- [Leon Lin’s Watershed](https://github.com/Leonxlnx/watershed) uses a fixed seed to keep trees in place as the camera moves. Snowlight gives each foreground flake a seed so the branches you see falling match the ones you see up close.
+- [Dominik Kundel’s forest drive](https://x.com/dkundel/status/2131537806073684464) got me interested in [offline rendering with C++](https://x.com/dkundel/status/2131660200109043833). Snowlight uses C++ to grow the crystals ahead of time and WebGL 2 to light them in the browser.
+
+### Crystal growth and optics
+
+- [Clifford A. Reiter’s cellular model](https://webbox.lafayette.edu/~reiterc/mvp/sfn/sfn_pp.pdf) is the basis for the [hexagonal growth simulation](tools/growth.hpp). Recording when each cell freezes makes the growth replay possible.
+- [Jon Nelson and Brian D. Swanson’s observations of ice growth on the backs of branches](https://acp.copernicus.org/articles/19/15285/2019/acp-19-15285-2019.html#App1.Ch1.S2.SS11) inspired the ridges and air pockets on the underside of the ice.
+- [Kenneth Libbrecht’s snowflake photographs](https://www.snowcrystals.com/photos/photos.html) and [Nikon’s microscopy lighting guide](https://www.microscope.healthcare.nikon.com/resources/application-notes/how-to-illuminate-snow-crystals-for-sparkling-brilliance) were visual references for the facets and the way their highlights shift.
+- [Warren and Brandt’s optical constants for ice](https://atmos.uw.edu/ice_optical_constants/IOPtable_2008.pdf) informed the refractive indices for red, green and blue in the [ice shader](src/glsl/ice.glsl). The frost approximation uses the [Henyey–Greenstein phase function](https://www.pbr-book.org/4ed/Volume_Scattering/Phase_Functions#TheHenyeyndashGreensteinPhaseFunction) described in *Physically Based Rendering*.
