@@ -1,6 +1,7 @@
 {
   "name": "snowlight-film",
   "private": true,
+  "license": "0BSD",
   "type": "module",
   "scripts": {
     "capture": "node capture.mjs",

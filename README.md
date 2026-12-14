@@ -57,3 +57,11 @@ The shapes focus on flat crystals. The per-arm differences are procedural adjust
 The browser check inspects the six terminal facets of the filmed plate, verifies the type and narrow layouts, and compares taps with the actual particle buffer. It also checks the copied URL using an isolated clipboard stub, exercises the optical views, changes a variation and downloads a PNG. Screenshots go to `.tmp/check/`. Set `PREVIEW_URL` to test another running copy.
 
 See [design notes and research](SPEC.md) and [panorama and type credits](public/credits.txt). Piazzolla sets the title and italic specimen names. Ysabeau Office sets the controls and measurements. Both typefaces ship locally through Fontsource.
+
+## License
+
+Snowlight’s original code, documentation and generated crystal maps use the [BSD Zero Clause License (0BSD)](LICENSE). You can use, modify and redistribute them for any purpose, including commercial projects, without attribution.
+
+The [forest panorama](https://polyhaven.com/a/snowy_forest_path_01) and [film sound effects](film/sound/README.md) are CC0. Piazzolla and Ysabeau Office use the SIL Open Font License 1.1. Keep the [font notices](public/credits.txt) with the fonts when redistributing them.
+
+Dependencies retain their own licenses. The optional film renderer uses [Remotion](https://www.remotion.dev/docs/license).
