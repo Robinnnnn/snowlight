@@ -33,7 +33,7 @@ Each MP4 contains 720 frames at a constant 30 fps in H.264 High, 4:2:0, limited-
 - [Walkthrough](Walkthrough.tsx) places type, the sun and touch indicators over the captured canvas. The final lamp movement runs 36 frames past the cut so the bokeh can dissolve behind the matching crystal. [Compose](compose.mjs) checks the contacts and overlapping paths before rendering.
 - After editing only graphics, run `npm --prefix film run compose` then `npm --prefix film run encode`. After a timing change, rerun the capture and score as well. The cached frames and per-frame measurements live under `.tmp/social/`.
 
-To inspect 34 shots and transitions quickly, run the following after the build. The draft uses one sample per frame and writes 648 × 810 proofs to `.tmp/social/draft-edit-proof/`.
+To inspect a sample of shots and transitions quickly, run the following after the build. The draft uses one sample per frame and writes 648 × 810 proofs to `.tmp/social/draft-edit-proof/`.
 
 ```sh
 npm --prefix film run capture -- --draft

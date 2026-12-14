@@ -54,6 +54,6 @@ The shapes focus on flat crystals. The per-arm differences are procedural adjust
 | `BROWSER=webkit npm run check` | Run with a phone-sized WebKit viewport after `npx playwright install webkit` |
 | `npm run bake` | Regenerate the ice maps, freezing times, silhouettes and catalogue with C++17, pkg-config, libpng, libwebp and cwebp |
 
-The browser check inspects the six terminal facets of the filmed plate, compares taps with the actual particle buffer, checks the copied URL using an isolated clipboard stub, exercises the optical views, changes a variation and downloads a PNG. Screenshots go to `.tmp/check/`. Set `PREVIEW_URL` to test another running copy.
+The browser check inspects the six terminal facets of the filmed plate, verifies the type and narrow layouts, and compares taps with the actual particle buffer. It also checks the copied URL using an isolated clipboard stub, exercises the optical views, changes a variation and downloads a PNG. Screenshots go to `.tmp/check/`. Set `PREVIEW_URL` to test another running copy.
 
-See [design notes and research](SPEC.md) and [panorama attribution](public/credits.txt). The fonts are Instrument Serif and Inter, packaged locally through Fontsource.
+See [design notes and research](SPEC.md) and [panorama and type credits](public/credits.txt). Piazzolla sets the title and italic specimen names. Ysabeau Office sets the controls and measurements. Both typefaces ship locally through Fontsource.

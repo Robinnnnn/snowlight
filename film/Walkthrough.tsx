@@ -23,8 +23,9 @@ function Fonts(){
   const [handle]=useState(()=>delayRender('Snowlight fonts'))
   useEffect(()=>{
     Promise.all([
-      new FontFace('Instrument Serif','url("'+staticFile('serif.woff2')+'")').load(),
-      new FontFace('Inter','url("'+staticFile('inter.woff2')+'")',{weight:'100 900'}).load(),
+      new FontFace('Piazzolla','url("'+staticFile('piazzolla.woff2')+'")',{weight:'100 900'}).load(),
+      new FontFace('Piazzolla','url("'+staticFile('piazzolla-italic.woff2')+'")',{style:'italic',weight:'100 900'}).load(),
+      new FontFace('Ysabeau Office','url("'+staticFile('ysabeau.woff2')+'")',{weight:'100 900'}).load(),
     ]).then(faces=>{
       faces.forEach(face=>document.fonts.add(face))
       continueRender(handle)
@@ -93,26 +94,27 @@ function Titles({f,logs}:Pick<Take,'logs'> & {f:number}){
   const end=index===2?length+back[0][0]:back[index+1]?.[0]
   const title=rising*(1-up(t,end-4,end+7))
   const macro=windowed(f,detail[0]-1,detail[3]+4,12)
-  return <AbsoluteFill style={{color:'#f8fbff',fontFamily:'"Instrument Serif"',
+  return <AbsoluteFill style={{color:'#f8fbff',fontFamily:'Piazzolla',fontWeight:420,
     textShadow:'0 2px 11px #0410229e',lineHeight:1}}>
     <AbsoluteFill style={{background:'linear-gradient(180deg, #05102078, transparent 18%)'}}/>
     <AbsoluteFill style={{opacity:1-macro,background:'linear-gradient(0deg, #030e2182, transparent 21%)'}}/>
     <div style={{position:'absolute',top:53,left:54,display:'flex',gap:13,
-      alignItems:'center',fontSize:59,letterSpacing:-1.6}}>
+      alignItems:'center',fontSize:57,letterSpacing:-1.35}}>
       <Img width={51} height={51} src={staticFile('mark.svg')} style={{filter:'drop-shadow(0 2px 4px #06122666)'}}/>
       Snowlight
     </div>
     {tap>0 && <div style={{position:'absolute',bottom:116,left:0,right:0,textAlign:'center',
       textShadow:'0 2px 6px #060f20b3,0 2px 24px #060f2099',
-      fontSize:72,letterSpacing:-1,opacity:tap}}>Tap a snowflake</div>}
+      fontSize:70,letterSpacing:-1.1,wordSpacing:2,opacity:tap}}>Tap a snowflake</div>}
     {index>=0 && <div style={{position:'absolute',left:58,bottom:110,opacity:title*(1-macro),
       transform:'translateY('+(1-rising)*14+'px)'}}>
-      <div style={{fontFamily:'Inter',fontSize:31,fontWeight:450,letterSpacing:2,
+      <div style={{fontFamily:'Ysabeau Office',fontSize:35,fontWeight:550,letterSpacing:1.6,
+        fontVariantNumeric:'lining-nums tabular-nums',
         marginBottom:12,color:'#e2edf8'}}>{logs[index].meta.split('·')[1].trim()}</div>
-      <div style={{fontSize:67,letterSpacing:-1}}>{logs[index].name}</div>
+      <div style={{fontSize:66,fontStyle:'italic',letterSpacing:-.7,wordSpacing:3}}>{logs[index].name}</div>
     </div>}
     {index===0 && <div style={{position:'absolute',bottom:119,right:62,display:'flex',gap:14,
-      alignItems:'center',fontSize:35,fontFamily:'Inter',fontWeight:480,
+      alignItems:'center',fontSize:38,fontFamily:'Ysabeau Office',fontWeight:535,
       opacity:windowed(f,sweeps[0][0]-9,sweeps[0][1]+1,9)}}>
       <span style={{color:'#ffda91'}}><Sun size={47}/></span>Move the light
     </div>}

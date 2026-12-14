@@ -19,8 +19,7 @@ page=page.replace(/<link rel="stylesheet" crossorigin href="([^"]+)">/,(_,path)=
 const maps=['path.webp',...['ice','variety'].flatMap(folder =>
   readdirSync('dist/'+folder).filter(path=>mimes[extname(path)]).map(path=>folder+'/'+path))]
 const assets=maps.map(path=>'<script type="application/octet-stream" id="/'+path+'">'+data(path)+'</script>').join('\n')
-const credits=[file('credits.txt'), ...['@fontsource/instrument-serif','@fontsource-variable/inter']
-  .map(name=>readFileSync('node_modules/'+name+'/LICENSE'))].join('\n')
+const credits=file('credits.txt').toString()
 if(/(?:src|href)="\//.test(page)) throw Error('External dependency in the built HTML')
 page=page.replace('</body>',()=>assets+'\n<!--\n'+credits+'\n-->\n</body>')
 mkdirSync('output',{recursive:true})

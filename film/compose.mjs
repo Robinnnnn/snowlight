@@ -29,10 +29,18 @@ for(let i=0;i<overlap;i++){
   assert.deepEqual(frames[i].pointer,frames[i+length].pointer)
   assert.equal(frames[i].z,frames[i+length].z)
 }
+// Reserve the top-left wordmark and a little space around the 84px sun.
+// Pointer positions are normalised, even for a reduced-resolution draft.
+for(const [i,{pointer}] of frames.entries()){
+  if(pointer?.mode!=='light') continue
+  const dx=Math.max(0,pointer.x*1080-360), dy=Math.max(0,pointer.y*1350-120)
+  assert.ok(Math.hypot(dx,dy)>42+16,'Light overlaps title at frame '+i)
+}
 const assets=[
   ['public/mark.svg','mark.svg'],
-  ['node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2','serif.woff2'],
-  ['node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2','inter.woff2'],
+  ['node_modules/@fontsource-variable/piazzolla/files/piazzolla-latin-standard-normal.woff2','piazzolla.woff2'],
+  ['node_modules/@fontsource-variable/piazzolla/files/piazzolla-latin-standard-italic.woff2','piazzolla-italic.woff2'],
+  ['node_modules/@fontsource-variable/ysabeau-office/files/ysabeau-office-latin-wght-normal.woff2','ysabeau.woff2'],
 ]
 for(const [from,to] of assets) copyFileSync(resolve(root,from),resolve(takePath,to))
 mkdirSync(output,{recursive:true})
@@ -43,8 +51,8 @@ const serveUrl=await bundle({
 })
 const inputProps={...take,clean}
 const options={serveUrl,browserExecutable,inputProps}
-const proofs=[0,16,43,67,82,96,102,108,136,154,185,207,231,257,305,315,334,360,381,401,430,
-  489,504,553,568,576,585,616,636,655,671,691,707,719]
+const proofs=[0,16,43,67,82,96,102,108,136,154,185,207,231,257,305,315,334,360,381,401,408,430,
+  489,504,553,568,576,585,616,628,636,655,671,691,707,719]
 try{
   const composition=await selectComposition({...options,id:'Snowlight'})
   assert.equal(composition.fps,fps)

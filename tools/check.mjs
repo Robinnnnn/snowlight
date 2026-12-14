@@ -111,6 +111,32 @@ try {
   await page.click('#history [data-close]')
   await page.click('#near')
   await zoom(970)
+  // This specimen has the longest name. At maximum zoom Pan joins the
+  // toolbar, so this is also the tightest fit for the controls.
+  const fonts=await page.evaluate(async()=>{
+    await document.fonts.ready
+    return [...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family+' '+f.style)
+  })
+  for(const face of ['Piazzolla normal','Piazzolla italic','Ysabeau Office normal'])
+    assert.ok(fonts.includes(face),'Missing typeface '+face)
+  for(const [width,height] of [[320,568],[375,812],[480,320],[568,320],[768,1024]]){
+    await page.setViewportSize({width,height})
+    const fits=await page.evaluate(()=>{
+      const box=s=>document.querySelector(s).getBoundingClientRect()
+      const specimen=box('#specimen'), zoom=box('#zoom'), tools=box('#tools')
+      return box('h1').right<=box('header .row').left && tools.right<=innerWidth &&
+        specimen.right<=tools.left && box('#far').right<=box('#whole').left &&
+        box('#whole').right<=box('#near').left && (zoom.top>=specimen.bottom ||
+          (specimen.right<=zoom.left && zoom.right<=tools.left))
+    })
+    assert.ok(fits,'Overlapping controls at '+width+'x'+height)
+    if(height===320){
+      await page.click('#tune')
+      await shot('optics-'+width)
+      await page.click('#tune')
+    }
+  }
+  await page.setViewportSize(viewport)
   await page.click('[data-tool=pan]')
   await page.mouse.move(viewport.width*.46,viewport.height*.45)
   await page.mouse.down()
