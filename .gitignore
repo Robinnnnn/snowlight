@@ -4,3 +4,14 @@ dist/
 .DS_Store
 *.local
 output/
+
+# Local credentials and deployment settings
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+.wrangler/
+wrangler.toml
+wrangler.json
+wrangler.jsonc
