@@ -5,7 +5,7 @@ import { resolve } from 'node:path'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import timing from './timing.json' with {type:'json'}
-import { back,catches,detail,entropy,exposure,heroPose,lamp,length,overlap,subjects,tick } from './take.mjs'
+import { back,catches,detail,entropy,exposure,growth,heroPose,lamp,length,overlap,seedAge,smooth,subjects,tick } from './take.mjs'
 import {prepareShutter} from './exposure.mjs'
 
 const root=fileURLToPath(new URL('../',import.meta.url))
@@ -100,7 +100,19 @@ try{
       pointer={x:x/width,y:y/height,mode:'light'}
     }
     lastLight=light
+    const [rewind,seed,play,full]=growth
+    if(f===rewind) await click('#grow')
+    if(f>=rewind && f<=seed){
+      const age=1-(1-seedAge)*smooth((f-rewind)/(seed-rewind))
+      await page.evaluate(value=>{
+        const control=document.getElementById('age')
+        control.value=String(value)
+        control.dispatchEvent(new Event('input',{bubbles:true}))
+      },Math.round(age*1000))
+    }
     await page.evaluate(step=>window.advance(step),draft?{dt,half:0}:exposure(f,dt))
+    if(f===play) await click('#replay')
+    if(f===full+1) await click('#history [data-close]')
     if(back.some(([n])=>n===f)) await click('#far')
     if(atCatch>=0){
       // Listen for the app's own confirmation that both data maps loaded.
@@ -140,10 +152,17 @@ try{
           targets.push([.5+x*innerHeight/innerWidth,.5-y])
         }
       }
-      return {z,targets,image:document.querySelector('canvas').toDataURL(draft?'image/jpeg':'image/png',.965).split(',')[1]}
+      const age=+document.getElementById('age').value/1000
+      return {z,targets,age,image:document.querySelector('canvas').toDataURL(draft?'image/jpeg':'image/png',.965).split(',')[1]}
     },{draft,samples})
     const {image,...rest}=capture
     writeFileSync(resolve(folder,f+'.'+ext),Buffer.from(image,'base64'))
+    if(f>=rewind && f<=full){
+      assert.equal(rest.z,700)
+      if(f===rewind || f===full) assert.equal(rest.age,1)
+      if(f>=seed && f<=play) assert.equal(rest.age,seedAge)
+      if(f>play) assert.ok(rest.age>frames.at(-1).age)
+    }
     frames.push({...rest,pointer})
     if(back.some(([,n])=>n===f)) assert.equal(rest.z,0)
     if(f===detail[1]) assert.equal(rest.z,940)

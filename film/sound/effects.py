@@ -57,6 +57,10 @@ def effects(edit, folder):
     out = np.zeros((round(edit['duration'] * RATE), 2))
     cues = []
 
+    def frame_at(seconds):
+        # Match Math.round in take.mjs at a half-frame boundary.
+        return int(seconds * edit['fps'] + 0.5)
+
     def cue(name, target, rate, gain, pan=0):
         s = clips[name]
         lo, hi = s['adapt']['rate']
@@ -66,7 +70,7 @@ def effects(edit, folder):
         source = ['ffmpeg', '-v', 'error', '-i', str(kit / s['file'])]
         raw = subprocess.check_output([*source, '-af', speed, '-ac', '2', '-f', 'f32le', '-'])
         wave = np.frombuffer(raw, '<f4').reshape(-1, 2)
-        frame = round(target * edit['fps'])
+        frame = frame_at(target)
         sync = frame / edit['fps']
         start = round((sync - s['sync']['at'] / rate) * RATE)
         if start < 0 or start + len(wave) > len(out):
@@ -95,6 +99,9 @@ def effects(edit, folder):
     plan = {
         'duration_seconds': edit['duration'],
         'sample_rate': RATE,
+        'fps': edit['fps'],
+        'growth_frames': {stage: frame_at(when) for stage, when in edit['growth'].items()},
+        'light_frames': [[frame_at(start), frame_at(end)] for start, end in edit['light']],
         'cues': sorted(cues, key=lambda q: q['frame']),
     }
     (folder / 'cues.json').write_text(json.dumps(plan, indent=2) + '\n')

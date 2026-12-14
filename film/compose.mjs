@@ -4,7 +4,7 @@ import {copyFileSync,existsSync,mkdirSync,readFileSync,rmSync,writeFileSync} fro
 import {fileURLToPath} from 'node:url'
 import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
-import {catches,detail,fps,length,overlap,subjects} from './take.mjs'
+import {catches,detail,fps,growth,length,overlap,seedAge,subjects} from './take.mjs'
 
 const film=fileURLToPath(new URL('./',import.meta.url))
 const root=resolve(film,'..')
@@ -24,6 +24,16 @@ for(const [i,[tap]] of catches.entries()){
   assert.deepEqual(targets[i],[pointer.x,pointer.y])
   assert.equal(logs[i].seed,subjects[i].seed)
   assert.equal(logs[i].frame,tap)
+}
+const [rewind,seed,play,full]=growth
+for(let f=rewind;f<=full;f++){
+  const {z,age}=frames[f]
+  assert.equal(z,700)
+  assert.ok(age>=seedAge && age<=1)
+  if(f===rewind || f===full) assert.equal(age,1)
+  if(f>rewind && f<=seed) assert.ok(age<frames[f-1].age)
+  if(f>=seed && f<=play) assert.equal(age,seedAge)
+  if(f>play) assert.ok(age>frames[f-1].age)
 }
 for(let i=0;i<overlap;i++){
   assert.deepEqual(frames[i].pointer,frames[i+length].pointer)
@@ -51,8 +61,9 @@ const serveUrl=await bundle({
 })
 const inputProps={...take,clean}
 const options={serveUrl,browserExecutable,inputProps}
-const proofs=[0,16,43,67,82,96,102,108,136,154,185,207,231,257,305,315,334,360,381,401,408,430,
-  489,504,553,568,576,585,616,628,636,655,671,691,707,719]
+const proofs=[0,9,18,28,46,62,78,84,90,115,135,153,184,202,233,249,258,267,283,301,318,320,323,325,327,
+  345,369,390,415,440,447,456,468,501,519,528,552,564,577,586,601,615,652,669,720,722,741,750,763,
+  794,821,836,847,860,883,899]
 try{
   const composition=await selectComposition({...options,id:'Snowlight'})
   assert.equal(composition.fps,fps)
@@ -71,3 +82,6 @@ try{
 }finally{
   rmSync(serveUrl,{recursive:true,force:true})
 }
+// All frame writes and cleanup are synchronous. Chrome's background
+// updater can inherit its stderr pipe and otherwise stall the next step.
+process.exit()

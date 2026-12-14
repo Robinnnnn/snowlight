@@ -2,13 +2,15 @@
 
 Run `python3 -B film/sound/score.py` from the repository root with Python 3.10+,
 NumPy, SciPy, FFmpeg and curl. The first render needs network access.
-It writes `.tmp/social/sound/mix.wav` as 48 kHz, 24-bit stereo and records each
-effect’s frame and sample offset in `cues.json` alongside it.
+It writes `.tmp/social/sound/mix.wav` as 48 kHz, 24-bit stereo. The adjacent
+`cues.json` records each effect’s frame and sample offset along with the
+growth and light timings in frames.
 
 The score follows [the shot timings](../timing.json). Each catch has a short
-rising phrase, and the light movements pan a quieter glass voice. The last
-phrase and room reflections wrap into the first frame. Rerender after timing
-changes. To check the finished mix, run
+rising phrase. Six reversed glass notes narrow to the centre as the crystal
+shrinks. A single note hangs over the seed, then the music widens as the
+branches grow. The last light sweep, phrase and room reflections continue
+across the loop point. Rerender after timing changes. To check the mix, run
 
 ```sh
 ffmpeg -hide_banner -i .tmp/social/sound/mix.wav -af ebur128=peak=true -f null -

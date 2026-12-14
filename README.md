@@ -1,6 +1,6 @@
 # Snowlight
 
-Tap a snowflake in a moving forest scene and follow it down to the ridges on a single branch. Turn the crystal, move the light or replay how it grew.
+In [Snowlight](https://snowlight.salmas.kim/), tap a snowflake in a moving forest scene and follow it down to the ridges on a single branch. Turn the crystal, move the light or replay how it grew.
 
 ![The forest, the camera approaching one flake, the whole crystal and its central facets](docs/journey.jpg)
 
@@ -33,7 +33,7 @@ Open the [base form](http://127.0.0.1:5481/?id=form-5&z=.7&paused), [uneven arms
 
 ## Film
 
-[Render the 24-second walkthrough](film/README.md) with three catches, moving light and a branch close-up. The same source makes a clean cut without the gesture cues and labels.
+[Render the 30-second walkthrough](film/README.md) or open the three filmed crystals in the browser. Rewind the growth of the [stellar dendrite](https://snowlight.salmas.kim/?id=form-36&seed=492106&z=.7&paused), move light across the [stellar plate](https://snowlight.salmas.kim/?id=sector&seed=831655&z=.7&paused) and tap a branch of the [fernlike dendrite](https://snowlight.salmas.kim/?id=form-5&seed=8&z=.7&paused). The same source makes a clean cut without the gesture cues and labels.
 
 ## Under the lens
 

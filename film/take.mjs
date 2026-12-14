@@ -9,10 +9,15 @@ export const back=timing.pullbacks.map(pair=>pair.map(frame))
 export const catches=timing.catches.map(({tap,reveal})=>[frame(tap),frame(reveal)])
 export const sweeps=timing.light.map(pair=>pair.map(frame))
 export const detail=Object.values(timing.detail).map(frame)
+export const growth=Object.values(timing.growth).map(frame)
+export const seedAge=.08
 export const overlap=back[0][0]
 export const clamp=x=>Math.min(1,Math.max(0,x))
 export const smooth=x=>clamp(x)**2*(3-2*clamp(x))
 const flights=[
+  // Let Play advance the app's own 9.5-second clock. With the lens
+  // locked, retiming this span leaves the falling particles untouched.
+  [growth[2],growth[3],9.5*(1-seedAge)+.0001,0],
   ...back.map(([a,b])=>[a,b,1.9501,-1.65]),
   ...catches.map(([a,b])=>[a,b,3.1001,2.05]),
   [detail[0],detail[1],.7001,.64],
@@ -41,8 +46,8 @@ export function entropy(start){
 // that cross different parts of the frame and catch the sun at contact.
 // The application still handles picking, tumbling and crystallization.
 export const subjects=[
-  {rolls:483820167, family:4, seed:831655, id:'sector'},
-  {rolls:419453505, family:40, seed:492106, id:'form-36'},
+  {rolls:58960272, family:40, seed:492106, id:'form-36'},
+  {rolls:112165880, family:4, seed:831655, id:'sector'},
   {rolls:456590456, family:9, seed:8, id:'form-5'}
 ]
 export function heroPose(){

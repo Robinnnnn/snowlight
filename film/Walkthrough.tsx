@@ -3,12 +3,13 @@ import {
   AbsoluteFill, Composition, Img, cancelRender, continueRender, delayRender,
   registerRoot, staticFile, useCurrentFrame,
 } from 'remotion'
-import {back, catches, clamp, detail, fps, length, overlap, smooth, sweeps} from './take.mjs'
+import {back, catches, clamp, detail, fps, growth, length, overlap, smooth, sweeps} from './take.mjs'
 
 const width=1080, height=1350
 type Point = {x:number, y:number}
 type Frame = {
   z:number
+  age?:number
   pointer:(Point & {mode:'tap'|'light'|'detail'|'return'}) | null
   targets:[number,number][]
 }
@@ -83,6 +84,38 @@ function Light({f,frames}:{f:number,frames:Frame[]}){
   }}><Sun size={61}/></div>
 }
 
+// The slider and percentage mirror the app's Growth control. Swap the
+// specimen caption out so its final diameter never labels the young ice.
+function Growth({f,age}:{f:number,age:number}){
+  const [rewind,seed,play,full]=growth
+  const opacity=windowed(f,rewind-8,full+14,10)
+  if(!opacity) return null
+  const change=(seed+play)/2
+  const replay=f>=change
+  const label=replay ? up(f,change,play) : 1-up(f,seed,change)
+  const gold='#ffdc9c'
+  return <div style={{position:'absolute',left:58,bottom:112,right:58,height:70,
+    display:'flex',alignItems:'center',opacity,fontFamily:'Ysabeau Office',
+    color:'#f8fbff',lineHeight:1,textShadow:'0 2px 11px #0410229e',
+    fontSize:48,fontWeight:520,transform:'translateY('+(1-opacity)*10+'px)'}}>
+    <div style={{display:'flex',gap:17,width:404,alignItems:'center',opacity:label,
+      transform:'translateY('+(replay?1:-1)*(1-label)*8+'px)'}}>
+      <svg width={52} height={50} viewBox="0 0 52 50" fill={gold}>
+        <path d={replay?'M13 6L44 25 13 44z':'M24 9L3 25l21 16z M47 9L26 25l21 16z'}/>
+      </svg>
+      {replay?'Replay growth':'Rewind growth'}
+    </div>
+    <div style={{flex:1,marginRight:23,height:6,borderRadius:4,background:'#d7e6fc55'}}>
+      <div style={{position:'relative',width:age*100+'%',height:'100%',background:gold,borderRadius:4}}>
+        <div style={{position:'absolute',height:24,width:24,right:-12,top:-9,borderRadius:12,
+          background:gold,boxShadow:'0 0 20px #ffbd6755'}}/>
+      </div>
+    </div>
+    <div style={{width:102,textAlign:'right',fontVariantNumeric:'lining-nums tabular-nums',
+      fontSize:42,fontWeight:570}}>{Math.round(age*100)}%</div>
+  </div>
+}
+
 function Titles({f,logs}:Pick<Take,'logs'> & {f:number}){
   const t=f<back[0][0]+10?f+length:f
   const index=catches.findIndex(([,reveal],i)=>{
@@ -92,7 +125,7 @@ function Titles({f,logs}:Pick<Take,'logs'> & {f:number}){
   const tap=windowed(f,back[0][1]-10,catches[0][0]+10)
   const rising=index<0?0:up(t,catches[index][1]-11,catches[index][1]+1)
   const end=index===2?length+back[0][0]:back[index+1]?.[0]
-  const title=rising*(1-up(t,end-4,end+7))
+  const title=rising*(index===0 ? 1-up(t,growth[0]-15,growth[0]-7) : 1-up(t,end-4,end+7))
   const macro=windowed(f,detail[0]-1,detail[3]+4,12)
   return <AbsoluteFill style={{color:'#f8fbff',fontFamily:'Piazzolla',fontWeight:420,
     textShadow:'0 2px 11px #0410229e',lineHeight:1}}>
@@ -115,7 +148,7 @@ function Titles({f,logs}:Pick<Take,'logs'> & {f:number}){
     </div>}
     {index===0 && <div style={{position:'absolute',bottom:119,right:62,display:'flex',gap:14,
       alignItems:'center',fontSize:38,fontFamily:'Ysabeau Office',fontWeight:535,
-      opacity:windowed(f,sweeps[0][0]-9,sweeps[0][1]+1,9)}}>
+      opacity:windowed(f,sweeps[0][0]-9,sweeps[0][1],9)}}>
       <span style={{color:'#ffda91'}}><Sun size={47}/></span>Move the light
     </div>}
   </AbsoluteFill>
@@ -133,6 +166,7 @@ function Walkthrough({frames,logs,ext,clean}:Take){
     {!clean && <>
       <Fonts/>
       <Titles f={f} logs={logs}/>
+      <Growth f={f} age={frames[f].age??1}/>
       <Touch f={f} frames={frames}/>
       <Light f={f} frames={frames}/>
     </>}
