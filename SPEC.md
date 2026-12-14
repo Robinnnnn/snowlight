@@ -12,7 +12,7 @@ A browser experiment about scale and light. Follow an ice crystal out of a winte
 
 ## Approach
 
-An offline C++ model simulates diffusion and deposition on a hexagonal grid. Three geometric studies supplement 50 simulations. Browser-side variation introduces unequal growth and occasional damaged tips. WebGL 2 traces light through the resulting solid, using the same silhouette at a lower resolution for foreground snowfall. Distant particles use inexpensive point sprites.
+An offline C++ model simulates diffusion and deposition on a hexagonal grid. Three geometric studies supplement 50 simulations. Browser-side variation adjusts the reach and width of each arm. A smooth change in the middle of a shorter arm keeps the facets and concentric ridges of its tip together. WebGL 2 traces light through the resulting solid, using the same silhouette at a lower resolution for foreground snowfall. Distant particles use inexpensive point sprites.
 
 This visual experiment focuses on individual planar crystals. The growth replay uses recorded freezing times. Relief, air pockets, frost and lighting are illustrative. See the [implementation and controls](README.md).
 

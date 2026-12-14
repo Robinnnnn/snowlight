@@ -43,6 +43,33 @@ const copy=async ()=>{
 }
 const set=(id,value)=>page.locator(id).evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('input'))},value)
 try {
+  // Inspect the film's stellar plate face-on. Each terminal hexagon should
+  // reach farther down its own axis than 4° to either side, even on a short arm.
+  await page.goto(new URL('?id=sector&seed=831655&z=.7&rot=0,0,0&mode=3&paused',base).href)
+  await settled()
+  const plate=await page.screenshot({style:'#hud{display:none}',path:resolve(dir,'plate.png')})
+  const corners=await page.evaluate(async png=>{
+    const image=new Image()
+    image.src='data:image/png;base64,'+png
+    await image.decode()
+    const {width:w,height:h}=image
+    const ctx=new OffscreenCanvas(w,h).getContext('2d')
+    ctx.drawImage(image,0,0)
+    const pixels=ctx.getImageData(0,0,w,h).data
+    const radius=degrees=>{
+      const a=degrees*Math.PI/180
+      for(let r=Math.floor(Math.min(w,h)/2)-1;r>0;r--){
+        const x=Math.floor(w/2+r*Math.cos(a)), y=Math.floor(h/2+r*Math.sin(a))
+        // The normal pass shows blue ice on a nearly black background.
+        if(pixels[4*(y*w+x)+2]>80) return r
+      }
+      return 0
+    }
+    return Array.from({length:6},(_,i)=>[-4,0,4].map(offset=>radius(i*60+offset)))
+  },plate.toString('base64'))
+  for(const [left,tip,right] of corners)
+    assert.ok(tip>Math.max(left,right),`Clipped stellar plate tip: radii ${left}, ${tip}, ${right}`)
+
   await page.goto(new URL('?z=0&paused',base).href)
   await page.waitForFunction(()=>window.particles?.length>0)
   await shot('snowfall')

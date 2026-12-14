@@ -25,9 +25,9 @@ The opening follows a random crystal after a few seconds. [Start in the forest](
 
 ### Compare the same growth history
 
-![Base form on the left, uneven arms in the centre, chipped tips on the right](docs/variations.jpg)
+![One base crystal on the left, with two variations in branch length and width beside it](docs/variations.jpg)
 
-Open the [base form](http://127.0.0.1:5481/?id=form-5&z=.7&paused), [uneven arms](http://127.0.0.1:5481/?id=form-5&z=.7&seed=8&paused) and [two chipped tips](http://127.0.0.1:5481/?id=form-5&z=.7&seed=30&paused). The viewing angle and lamp stay fixed. Look at the ends of the lower two diagonal branches.
+Open the [base form](http://127.0.0.1:5481/?id=form-5&z=.7&paused), [uneven arms](http://127.0.0.1:5481/?id=form-5&z=.7&seed=8&paused) and [a second variation](http://127.0.0.1:5481/?id=form-5&z=.7&seed=30&paused). The viewing angle and lamp stay fixed. Compare the reach and spacing of the branches on the right. The tips keep their facets even when one arm is shorter.
 
 [See all 53 forms in gallery order](docs/crystals.jpg). The number at the lower left identifies a base form. Each foreground flake also has an individual seed.
 
@@ -38,7 +38,7 @@ Open the [base form](http://127.0.0.1:5481/?id=form-5&z=.7&paused), [uneven arms
 ## Under the lens
 
 - **Growth.** C++ diffuses vapor across a hexagonal lattice and records when each cell freezes. Changing the starting humidity and the deposition schedule produces 50 simulated forms. Three additional studies use explicit geometric construction. Only simulated forms offer Growth. Scrub the timeline to see the freezing order.
-- **Individuality.** Each of 156 foreground particles carries a form and a 24-bit seed. One shared shader varies the length, breadth, drift and thickness of individual arms, sometimes clipping a tip. A hit locks on contact. Empty space selects a nearby foreground particle. The 12,000 smaller background particles provide depth.
+- **Individuality.** Each of 156 foreground particles carries a form and a 24-bit seed. One shared shader varies the length, breadth, drift and thickness of individual arms. A shorter arm carries its complete tip inward, including the growth rings. A hit locks on contact. Empty space selects a nearby foreground particle. The 12,000 smaller background particles provide depth.
 - **Detail.** For 48 forms the browser downloads a single 30-degree sector, unfolds it and varies the ice and time fields together. A 4096-square texture encodes front and back relief, signed distance to the outline and air pockets. The renderer keeps only the selected solid after a change.
 - **Light.** The shader traces the two faces, refraction, Fresnel reflection and up to five internal interactions. A phase function approximates scattering from frost. The stationary camera accumulates 24 samples including separate red, green and blue paths. Optics can isolate reflection, transmission, amplified scattering and surface normals.
 
@@ -54,6 +54,6 @@ The shapes focus on flat crystals. The per-arm differences are procedural adjust
 | `BROWSER=webkit npm run check` | Run with a phone-sized WebKit viewport after `npx playwright install webkit` |
 | `npm run bake` | Regenerate the ice maps, freezing times, silhouettes and catalogue with C++17, pkg-config, libpng, libwebp and cwebp |
 
-The browser check compares taps with the actual particle buffer, checks the copied URL using an isolated clipboard stub, exercises the optical views, changes a variation and downloads a PNG. Screenshots go to `.tmp/check/`. Set `PREVIEW_URL` to test another running copy.
+The browser check inspects the six terminal facets of the filmed plate, compares taps with the actual particle buffer, checks the copied URL using an isolated clipboard stub, exercises the optical views, changes a variation and downloads a PNG. Screenshots go to `.tmp/check/`. Set `PREVIEW_URL` to test another running copy.
 
 See [design notes and research](SPEC.md) and [panorama attribution](public/credits.txt). The fonts are Instrument Serif and Inter, packaged locally through Fontsource.
