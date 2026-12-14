@@ -47,7 +47,11 @@ try {
   // reach farther down its own axis than 4° to either side, even on a short arm.
   await page.goto(new URL('?id=sector&seed=831655&z=.7&rot=0,0,0&mode=3&paused',base).href)
   await settled()
-  const plate=await page.screenshot({style:'#hud{display:none}',path:resolve(dir,'plate.png')})
+  // Use the app shortcut so production CSP cannot block an injected style
+  // and leave the toolbar in the pixels measured below.
+  await page.keyboard.press('h')
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector('#hud')).opacity==='0')
+  const plate=await page.screenshot({path:resolve(dir,'plate.png')})
   const corners=await page.evaluate(async png=>{
     const image=new Image()
     image.src='data:image/png;base64,'+png
